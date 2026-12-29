@@ -4,13 +4,13 @@
 
 Build a single-player, 3D arcade racer with one original kart and one original track. Aim for a colorful, low-poly look inspired by the PS1 era, while using original characters, names, tracks, and other assets.
 
-## 1. Set up the project
+## 1. Set up the project — complete
 
 - Create a web app using Vite, TypeScript, and Three.js.
 - Add a basic scene, camera, lighting, and render loop.
 - **Done when:** the game opens in a browser and displays a 3D scene.
 
-## 2. Build a driving test area
+## 2. Build a driving test area — complete
 
 - Create a flat surface and a simple placeholder kart.
 - Add keyboard controls for acceleration, braking, reverse, and steering.

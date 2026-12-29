@@ -79,6 +79,77 @@ h1 {
   height: 100%;
 }
 
+#game-root {
+  position: relative;
+}
+
+.speedometer {
+  position: absolute;
+  z-index: 1;
+  top: 18px;
+  left: 18px;
+  display: grid;
+  min-width: 100px;
+  padding: 10px 14px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 12px;
+  background: rgb(35 52 43 / 78%);
+  color: #fffdf1;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.speedometer-label,
+.speedometer-unit {
+  color: #d7e5d7;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.speedometer strong {
+  margin-block: 5px 3px;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06em;
+}
+
+.control-guide {
+  position: absolute;
+  z-index: 1;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgb(35 52 43 / 78%);
+  color: #fffdf1;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.control-guide > span:first-child {
+  display: flex;
+  gap: 3px;
+}
+
+kbd {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 4px;
+  background: rgb(255 255 255 / 15%);
+  color: #fffdf1;
+  font: inherit;
+  font-size: 0.65rem;
+}
+
 .game-footer {
   display: flex;
   justify-content: space-between;
@@ -97,6 +168,19 @@ h1 {
   .game-viewport {
     aspect-ratio: 4 / 3;
     min-height: 240px;
+  }
+
+  .control-guide {
+    right: 10px;
+    bottom: 10px;
+    gap: 6px;
+    padding: 7px;
+    font-size: 0.65rem;
+  }
+
+  .speedometer {
+    top: 10px;
+    left: 10px;
   }
 
   .game-footer {

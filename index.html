@@ -14,14 +14,24 @@
       <header class="game-header">
         <p class="eyebrow">Prototype 01</p>
         <h1>Retro Kart Racer</h1>
-        <p class="game-status">The track is taking shape.</p>
+        <p class="game-status">Get a feel for the kart on the practice pad.</p>
       </header>
       <section class="game-viewport" aria-label="3D game preview">
-        <div id="game-root"></div>
+        <div id="game-root">
+          <div class="speedometer" aria-label="Current speed">
+            <span class="speedometer-label">Speed</span>
+            <strong data-speed-value aria-live="off">00</strong>
+            <span class="speedometer-unit">km/h</span>
+          </div>
+          <p class="control-guide">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+            <span>or arrow keys to drive</span>
+          </p>
+        </div>
       </section>
       <footer class="game-footer">
-        <span>Single-player arcade racer</span>
-        <span>More soon: kart controls and a test track</span>
+        <span>Accelerate, brake, reverse, and steer around the pad.</span>
+        <span>Next up: drift handling and boost</span>
       </footer>
     </main>
     <script type="module" src="/src/main.ts"></script>
