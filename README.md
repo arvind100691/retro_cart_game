@@ -2,6 +2,10 @@
 
 A browser-based, original retro-inspired kart racing game prototype.
 
+## Play online
+
+[Play Retro Kart Racer on GitHub Pages](https://arvind100691.github.io/retro_cart_game/)
+
 ## Requirements
 
 - Node.js 20.19+ or 22.12+

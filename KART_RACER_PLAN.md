@@ -68,15 +68,16 @@ Build a single-player, 3D arcade racer with one original kart and one original t
   current environment and was not tested.
 - **Done when:** the game is reliably playable on the intended devices.
 
-## 10. Publish — in progress
+## 10. Publish — complete
 
 - Build the production version and host it on a static web host.
 - The production build and local preview have been verified in Chromium and
   Microsoft Edge. Added a GitHub Actions workflow for GitHub Pages, including
-  automatic project-site base paths and deployment instructions. Push the
-  repository to GitHub and enable Pages with GitHub Actions to publish. The
-  project is now pushed to its public GitHub repository; the first workflow
-  run started before Pages was enabled and must be rerun to verify deployment.
+  automatic project-site base paths and deployment instructions. The public
+  site is live at
+  [arvind100691.github.io/retro_cart_game](https://arvind100691.github.io/retro_cart_game/).
+  Verified the published game loads and accepts keyboard input without browser
+  errors.
 - **Done when:** players can open a public link and play.
 
 ## First playable milestone
