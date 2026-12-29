@@ -183,20 +183,22 @@ h1 {
   stroke-width: 2;
 }
 
-.minimap-start-finish circle {
-  fill: #f6c64a;
+.minimap-flagpole {
+  fill: none;
   stroke: #23342b;
-  stroke-width: 0.8;
+  stroke-linecap: round;
+  stroke-width: 1;
 }
 
-.minimap-start-finish text {
-  fill: #fffdf1;
-  font-size: 5px;
-  font-weight: 900;
-  paint-order: stroke;
-  stroke: rgb(35 52 43 / 85%);
+.minimap-flag {
+  fill: #f6c64a;
+  stroke: #23342b;
   stroke-linejoin: round;
-  stroke-width: 1.5px;
+  stroke-width: 0.6;
+}
+
+.minimap-flag-check {
+  fill: #23342b;
 }
 
 .minimap-player {
