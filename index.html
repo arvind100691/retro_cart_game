@@ -23,15 +23,32 @@
             <strong data-speed-value aria-live="off">00</strong>
             <span class="speedometer-unit">km/h</span>
           </div>
+          <div class="drift-panel" aria-label="Drift boost meter">
+            <div class="drift-panel-heading">
+              <span>Drift charge</span>
+              <strong data-drift-status data-state="idle">HOLD SPACE + TURN</strong>
+            </div>
+            <div
+              class="drift-meter-track"
+              role="meter"
+              aria-label="Drift charge"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <span class="drift-meter-fill"></span>
+            </div>
+          </div>
           <p class="control-guide">
             <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
-            <span>or arrow keys to drive</span>
+            <span>drive</span>
+            <span><kbd>Space</kbd> drift</span>
           </p>
         </div>
       </section>
       <footer class="game-footer">
         <span>Accelerate, brake, reverse, and steer around the pad.</span>
-        <span>Next up: drift handling and boost</span>
+        <span>Release Space when charged to boost</span>
       </footer>
     </main>
     <script type="module" src="/src/main.ts"></script>

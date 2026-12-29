@@ -16,7 +16,7 @@ Build a single-player, 3D arcade racer with one original kart and one original t
 - Add keyboard controls for acceleration, braking, reverse, and steering.
 - **Done when:** the kart moves around predictably and stays responsive.
 
-## 3. Tune arcade handling
+## 3. Tune arcade handling — complete
 
 - Add speed-dependent steering, traction, and skidding.
 - Implement drifting and a short boost after a successful drift.

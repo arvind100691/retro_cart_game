@@ -1,17 +1,12 @@
 import * as THREE from "three";
 import { createKart } from "./createKart";
+import { createDrivingModel } from "./drivingModel";
 import { createTestArea } from "./createTestArea";
 
 export interface GameInstance {
   dispose: () => void;
 }
 
-const MAX_FORWARD_SPEED = 12;
-const MAX_REVERSE_SPEED = 4;
-const ACCELERATION = 9;
-const BRAKING = 16;
-const COAST_DRAG = 4;
-const TURN_RATE = 2.2;
 const ARENA_LIMIT = 12.45;
 
 const CONTROL_KEYS = new Set([
@@ -23,11 +18,14 @@ const CONTROL_KEYS = new Set([
   "KeyA",
   "KeyS",
   "KeyD",
+  "Space",
 ]);
 
 export function createGame(
   container: HTMLElement,
   speedDisplay: HTMLElement,
+  driftMeter: HTMLElement,
+  driftStatus: HTMLElement,
 ): GameInstance {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#b7e6ec");
@@ -57,6 +55,11 @@ export function createGame(
   const kart = createKart();
   kart.root.position.z = 3;
   scene.add(kart.root);
+  const drivingModel = createDrivingModel();
+  const meterFill = driftMeter.querySelector<HTMLElement>(".drift-meter-fill");
+  if (!meterFill) {
+    throw new Error("The drift meter fill element was not found.");
+  }
 
   const pressedKeys = new Set<string>();
   const onKeyDown = (event: KeyboardEvent) => {
@@ -82,7 +85,6 @@ export function createGame(
   });
   resizeObserver.observe(container);
 
-  let speed = 0;
   let previousFrameTime = 0;
   let animationFrame = 0;
   const renderFrame = (time: number) => {
@@ -93,46 +95,25 @@ export function createGame(
         : Math.min((time - previousFrameTime) / 1000, 0.05);
     previousFrameTime = time;
 
-    const throttle = Number(
-      pressedKeys.has("ArrowUp") || pressedKeys.has("KeyW"),
-    );
-    const braking = Number(
-      pressedKeys.has("ArrowDown") || pressedKeys.has("KeyS"),
-    );
     const steering =
       Number(pressedKeys.has("ArrowRight") || pressedKeys.has("KeyD")) -
       Number(pressedKeys.has("ArrowLeft") || pressedKeys.has("KeyA"));
-
-    if (throttle > 0) {
-      speed = Math.min(MAX_FORWARD_SPEED, speed + ACCELERATION * deltaTime);
-    }
-    if (braking > 0) {
-      speed =
-        speed > 0
-          ? Math.max(0, speed - BRAKING * deltaTime)
-          : Math.max(
-              -MAX_REVERSE_SPEED,
-              speed - ACCELERATION * 0.65 * deltaTime,
-            );
-    }
-    if (throttle === 0 && braking === 0) {
-      speed = approachZero(speed, COAST_DRAG * deltaTime);
-    }
-
-    const speedRatio = Math.min(Math.abs(speed) / MAX_FORWARD_SPEED, 1);
-    if (Math.abs(speed) > 0.1) {
-      kart.root.rotation.y -=
-        steering * TURN_RATE * (0.25 + speedRatio * 0.75) *
-        Math.sign(speed) *
-        deltaTime;
-    }
-
-    const forward = new THREE.Vector3(
-      -Math.sin(kart.root.rotation.y),
-      0,
-      -Math.cos(kart.root.rotation.y),
+    const driving = drivingModel.update(
+      {
+        throttle: pressedKeys.has("ArrowUp") || pressedKeys.has("KeyW"),
+        brake: pressedKeys.has("ArrowDown") || pressedKeys.has("KeyS"),
+        steering,
+        drift: pressedKeys.has("Space"),
+      },
+      deltaTime,
     );
-    kart.root.position.addScaledVector(forward, speed * deltaTime);
+
+    kart.root.rotation.y += driving.headingDelta;
+    const heading = kart.root.rotation.y;
+    const forward = new THREE.Vector3(-Math.sin(heading), 0, -Math.cos(heading));
+    const right = new THREE.Vector3(Math.cos(heading), 0, -Math.sin(heading));
+    kart.root.position.addScaledVector(forward, driving.forwardSpeed * deltaTime);
+    kart.root.position.addScaledVector(right, driving.lateralSpeed * deltaTime);
 
     if (
       Math.abs(kart.root.position.x) > ARENA_LIMIT ||
@@ -148,10 +129,10 @@ export function createGame(
         -ARENA_LIMIT,
         ARENA_LIMIT,
       );
-      speed = 0;
+      drivingModel.stop();
     }
 
-    const wheelRotation = (speed * deltaTime) / 0.31;
+    const wheelRotation = (driving.speed * deltaTime) / 0.31;
     for (const wheel of kart.wheels) {
       wheel.rotation.x += wheelRotation;
     }
@@ -160,9 +141,28 @@ export function createGame(
     camera.position.lerp(targetCameraPosition, 1 - Math.exp(-4 * deltaTime));
     camera.lookAt(kart.root.position.x, 0.3, kart.root.position.z);
 
-    speedDisplay.textContent = Math.round(Math.abs(speed) * 3.6)
+    speedDisplay.textContent = Math.round(driving.speed * 3.6)
       .toString()
       .padStart(2, "0");
+    driftMeter.setAttribute(
+      "aria-valuenow",
+      Math.round(driving.driftCharge * 100).toString(),
+    );
+    meterFill.style.transform = `scaleX(${driving.driftCharge})`;
+    driftStatus.textContent = driving.boostActive
+      ? "BOOST!"
+      : driving.driftCharge >= 1
+        ? "RELEASE"
+        : driving.isDrifting
+          ? "DRIFT"
+          : "HOLD SPACE + TURN";
+    driftStatus.dataset.state = driving.boostActive
+      ? "boost"
+      : driving.driftCharge >= 1
+        ? "ready"
+        : driving.isDrifting
+          ? "drifting"
+          : "idle";
     renderer.render(scene, camera);
   };
   renderFrame(performance.now());
@@ -174,16 +174,12 @@ export function createGame(
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onWindowBlur);
       resizeObserver.disconnect();
+      drivingModel.stop();
       disposeScene(scene);
       renderer.dispose();
       renderer.domElement.remove();
     },
   };
-}
-
-function approachZero(value: number, amount: number): number {
-  if (value > 0) return Math.max(0, value - amount);
-  return Math.min(0, value + amount);
 }
 
 function disposeScene(scene: THREE.Scene): void {
