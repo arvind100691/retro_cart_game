@@ -72,8 +72,9 @@ Build a single-player, 3D arcade racer with one original kart and one original t
 
 - Build the production version and host it on a static web host.
 - The production build and local preview have been verified in Chromium and
-  Microsoft Edge. Select a static host before configuring and deploying the
-  public build.
+  Microsoft Edge. Added a GitHub Actions workflow for GitHub Pages, including
+  automatic project-site base paths and deployment instructions. Push the
+  repository to GitHub and enable Pages with GitHub Actions to publish.
 - **Done when:** players can open a public link and play.
 
 ## First playable milestone

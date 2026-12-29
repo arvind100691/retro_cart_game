@@ -22,6 +22,19 @@ Open the local URL printed by Vite.
 npm run build
 ```
 
+## Publish with GitHub Pages
+
+1. Push this repository to GitHub on its `main` or `master` branch.
+2. In the repository, open **Settings → Pages** and set the build and
+   deployment source to **GitHub Actions**.
+3. Push a commit or run the **Deploy to GitHub Pages** workflow from the
+   **Actions** tab.
+4. Open the public URL shown in the completed deployment.
+
+The workflow builds the site and publishes `dist`. Vite automatically uses
+the repository subpath for project Pages sites and the root path for
+`<owner>.github.io` user or organization sites.
+
 ## Project structure
 
 ```text
