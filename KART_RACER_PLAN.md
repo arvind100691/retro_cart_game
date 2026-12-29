@@ -40,11 +40,13 @@ Build a single-player, 3D arcade racer with one original kart and one original t
 - Track lap times and show a results screen.
 - **Done when:** the player can finish a race and immediately start another.
 
-## 7. Add opponents
+## 7. Add opponents — complete
 
 - Start with simple computer-controlled karts that follow the track.
 - Add basic passing and recovery if an opponent gets stuck.
 - **Done when:** a race has multiple racers and a functioning position ranking.
+  Three AI karts follow the course, change lanes around nearby traffic, recover
+  if they stop moving, and count toward the live position ranking.
 
 ## 8. Add original visuals and sound
 

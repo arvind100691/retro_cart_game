@@ -17,10 +17,16 @@ export interface TrackProgress {
 export interface Track {
   group: THREE.Group;
   checkpointCount: number;
+  courseLength: number;
   minimapPath: string;
   startPosition: THREE.Vector3;
   startHeading: number;
   getMinimapPosition: (position: THREE.Vector3) => THREE.Vector2;
+  getCoursePoint: (
+    progress: number,
+    lateralOffset?: number,
+  ) => { position: THREE.Vector3; heading: number };
+  getCourseProgress: (position: THREE.Vector3) => number;
   confineToRoad: (position: THREE.Vector3) => boolean;
   resetProgress: () => TrackProgress;
   updateProgress: (
@@ -65,10 +71,25 @@ export function createTrack(): Track {
   return {
     group,
     checkpointCount: CHECKPOINT_COUNT,
+    courseLength: course.getLength(),
     minimapPath: createMinimapPath(samples),
     startPosition,
     startHeading,
     getMinimapPosition: (position) => mapPosition(position),
+    getCoursePoint: (progress, lateralOffset = 0) => {
+      const t = ((progress % 1) + 1) % 1;
+      const position = course.getPointAt(t);
+      const tangent = course.getTangentAt(t).normalize();
+      position.add(
+        new THREE.Vector3(-tangent.z, 0, tangent.x).multiplyScalar(lateralOffset),
+      );
+      return {
+        position,
+        heading: Math.atan2(-tangent.x, -tangent.z),
+      };
+    },
+    getCourseProgress: (position) =>
+      findNearestTrackPoint(position, samples).index / SAMPLE_COUNT,
     confineToRoad: (position) => confineToRoad(position, samples),
     resetProgress: () => {
       lap = 1;

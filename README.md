@@ -30,8 +30,12 @@ src/
     createGame.ts      Scene, camera, HUD, and race lifecycle
     createKart.ts      Placeholder kart geometry
     createTrack.ts     Loop geometry, boundaries, and lap progress
+    createOpponents.ts Track-following AI racers and recovery
     drivingModel.ts    Arcade acceleration, steering, drift, and boost
   main.ts           Browser entry point
   styles.css        Page and game viewport styling
 index.html          App shell
 ```
+
+The race includes three AI opponents with different cruising speeds, lane
+changes when approaching traffic, and a live position ranking.

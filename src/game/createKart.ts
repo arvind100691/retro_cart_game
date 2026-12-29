@@ -5,16 +5,21 @@ export interface Kart {
   wheels: THREE.Mesh[];
 }
 
-export function createKart(): Kart {
+export interface KartAppearance {
+  bodyColor?: string;
+  accentColor?: string;
+}
+
+export function createKart(appearance: KartAppearance = {}): Kart {
   const root = new THREE.Group();
   const wheels: THREE.Mesh[] = [];
 
   const bodyMaterial = new THREE.MeshStandardMaterial({
-    color: "#e96543",
+    color: appearance.bodyColor ?? "#e96543",
     roughness: 0.65,
   });
   const accentMaterial = new THREE.MeshStandardMaterial({
-    color: "#f6c64a",
+    color: appearance.accentColor ?? "#f6c64a",
     roughness: 0.65,
   });
   const darkMaterial = new THREE.MeshStandardMaterial({

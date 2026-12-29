@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createKart } from "./createKart";
 import { createDrivingModel } from "./drivingModel";
+import { createOpponents } from "./createOpponents";
 import { createTrack } from "./createTrack";
 
 export interface GameInstance {
@@ -76,6 +77,7 @@ export function createGame(
   kart.root.position.copy(track.startPosition);
   kart.root.rotation.y = track.startHeading;
   scene.add(kart.root);
+  const opponents = createOpponents(track, scene);
   const drivingModel = createDrivingModel();
   const initialCameraOffset = new THREE.Vector3(0, 7.5, 11)
     .applyAxisAngle(new THREE.Vector3(0, 1, 0), kart.root.rotation.y);
@@ -131,6 +133,7 @@ export function createGame(
     bestLapSeconds = Number.POSITIVE_INFINITY;
     lapTimes.length = 0;
     progress = track.resetProgress();
+    opponents.reset();
     kart.root.position.copy(track.startPosition);
     kart.root.rotation.y = track.startHeading;
     drivingModel.stop();
@@ -258,6 +261,7 @@ export function createGame(
         lapStartedAt = raceElapsedSeconds;
         if (progress.completedLaps >= RACE_LAPS) finishRace();
       }
+      opponents.update(deltaTime, raceState === "racing");
     }
 
     const wheelRotation = (driving.speed * deltaTime) / 0.31;
@@ -322,7 +326,14 @@ export function createGame(
         ? `LAP ${RACE_LAPS}/${RACE_LAPS} · FINISHED`
         : `LAP ${Math.min(progress.completedLaps + 1, RACE_LAPS)}/${RACE_LAPS}`;
     raceTimeDisplay.textContent = formatRaceTime(raceElapsedSeconds);
-    positionDisplay.textContent = "1ST / 1";
+    const playerRaceDistance =
+      (progress.completedLaps + track.getCourseProgress(kart.root.position)) *
+      track.courseLength;
+    const place =
+      1 +
+      opponents.racers.filter((opponent) => opponent.distance > playerRaceDistance)
+        .length;
+    positionDisplay.textContent = `${place}${getOrdinalSuffix(place)} / ${opponents.racers.length + 1}`;
     const mapPosition = track.getMinimapPosition(kart.root.position);
     minimapPlayer.setAttribute("cx", mapPosition.x.toFixed(2));
     minimapPlayer.setAttribute("cy", mapPosition.y.toFixed(2));
@@ -360,6 +371,22 @@ function formatRaceTime(seconds: number): string {
     .padStart(2, "0");
 
   return `${minutes}:${remainingSeconds}.${centiseconds}`;
+}
+
+function getOrdinalSuffix(position: number): string {
+  const lastTwoDigits = position % 100;
+  if (lastTwoDigits >= 11 && lastTwoDigits <= 13) return "TH";
+
+  switch (position % 10) {
+    case 1:
+      return "ST";
+    case 2:
+      return "ND";
+    case 3:
+      return "RD";
+    default:
+      return "TH";
+  }
 }
 
 function disposeScene(scene: THREE.Scene): void {
