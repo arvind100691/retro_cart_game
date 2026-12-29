@@ -85,6 +85,7 @@ export function createTrack(): Track {
   addSurfacePatches(group, course, roadMaterials);
   addCurbs(group, course);
   addCenterMarkers(group, course);
+  addScenery(group, course);
 
   const start = course.getPointAt(0);
   const startTangent = course.getTangentAt(0).normalize();
@@ -284,6 +285,155 @@ function addPond(group: THREE.Group): void {
     ripple.position.set(x, -0.006, z);
     group.add(ripple);
   }
+}
+
+function addScenery(
+  group: THREE.Group,
+  course: THREE.Curve<THREE.Vector3>,
+): void {
+  const treePlacements: Array<{
+    position: THREE.Vector3;
+    scale: number;
+    rotation: number;
+  }> = [];
+  const shorelineStones: Array<{
+    position: THREE.Vector3;
+    scale: THREE.Vector3;
+    rotation: number;
+  }> = [];
+  let seed = 41;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  for (let row = 0; row < 2; row += 1) {
+    for (let index = 0; index < 21; index += 1) {
+      const progress = (index + row * 0.5) / 21;
+      const center = course.getPointAt(progress);
+      const tangent = course.getTangentAt(progress).normalize();
+      const outward = new THREE.Vector3(tangent.z, 0, -tangent.x);
+      const offset = TRACK_HALF_WIDTH + CURB_WIDTH + 2.1 + row * 4.2 + random() * 1.6;
+      treePlacements.push({
+        position: center.addScaledVector(outward, offset),
+        scale: 0.78 + random() * 0.5,
+        rotation: random() * Math.PI * 2,
+      });
+    }
+  }
+
+  addPineTrees(group, treePlacements);
+
+  for (let index = 0; index < 18; index += 1) {
+    const progress = index / 18;
+    const center = course.getPointAt(progress);
+    const tangent = course.getTangentAt(progress).normalize();
+    const inward = new THREE.Vector3(-tangent.z, 0, tangent.x);
+    const scale = 0.55 + random() * 0.65;
+    shorelineStones.push({
+      position: center.addScaledVector(inward, 5.75 + random() * 0.45),
+      scale: new THREE.Vector3(scale, scale * (0.48 + random() * 0.2), scale * 0.8),
+      rotation: random() * Math.PI,
+    });
+  }
+
+  addShorelineStones(group, shorelineStones);
+}
+
+function addPineTrees(
+  group: THREE.Group,
+  placements: Array<{
+    position: THREE.Vector3;
+    scale: number;
+    rotation: number;
+  }>,
+): void {
+  const trunk = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.16, 0.25, 1.5, 6),
+    new THREE.MeshStandardMaterial({ color: "#79543a", roughness: 1 }),
+    placements.length,
+  );
+  const canopyGeometries = [
+    new THREE.ConeGeometry(1.3, 2, 7),
+    new THREE.ConeGeometry(1, 1.8, 7),
+    new THREE.ConeGeometry(0.68, 1.5, 7),
+  ];
+  const canopies = canopyGeometries.map(
+    (geometry, index) =>
+      new THREE.InstancedMesh(
+        geometry,
+        new THREE.MeshStandardMaterial({
+          color: ["#3b7650", "#4b8955", "#5b9b5b"][index],
+          roughness: 1,
+          flatShading: true,
+        }),
+        placements.length,
+      ),
+  );
+  const baseY = -0.08;
+  const matrix = new THREE.Matrix4();
+  const quaternion = new THREE.Quaternion();
+  const position = new THREE.Vector3();
+  const scale = new THREE.Vector3();
+
+  placements.forEach((tree, index) => {
+    quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), tree.rotation);
+    scale.setScalar(tree.scale);
+
+    position.copy(tree.position).setY(baseY + tree.scale * 0.75);
+    matrix.compose(position, quaternion, scale);
+    trunk.setMatrixAt(index, matrix);
+
+    [1.35, 2.15, 2.9].forEach((height, layer) => {
+      position.copy(tree.position).setY(baseY + height * tree.scale);
+      matrix.compose(position, quaternion, scale);
+      canopies[layer].setMatrixAt(index, matrix);
+    });
+  });
+
+  trunk.castShadow = true;
+  trunk.receiveShadow = true;
+  group.add(trunk);
+  for (const canopy of canopies) {
+    canopy.castShadow = true;
+    canopy.receiveShadow = true;
+    group.add(canopy);
+  }
+}
+
+function addShorelineStones(
+  group: THREE.Group,
+  stones: Array<{
+    position: THREE.Vector3;
+    scale: THREE.Vector3;
+    rotation: number;
+  }>,
+): void {
+  const rocks = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(0.5, 0),
+    new THREE.MeshStandardMaterial({
+      color: "#8e9186",
+      roughness: 1,
+      flatShading: true,
+    }),
+    stones.length,
+  );
+  const matrix = new THREE.Matrix4();
+  const quaternion = new THREE.Quaternion();
+  const position = new THREE.Vector3();
+  const rockScale = new THREE.Vector3();
+
+  stones.forEach((stone, index) => {
+    position.copy(stone.position).setY(-0.08 + stone.scale.y * 0.42);
+    rockScale.copy(stone.scale);
+    quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), stone.rotation);
+    matrix.compose(position, quaternion, rockScale);
+    rocks.setMatrixAt(index, matrix);
+  });
+
+  rocks.castShadow = true;
+  rocks.receiveShadow = true;
+  group.add(rocks);
 }
 
 function addGravelShoulders(

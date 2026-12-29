@@ -485,6 +485,100 @@ h1 {
   pointer-events: none;
 }
 
+.touch-controls {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 12px;
+  display: none;
+  align-items: end;
+  gap: 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-steering {
+  display: grid;
+  grid-template:
+    ". up ." 42px
+    "left down right" 42px
+    / 42px 42px 42px;
+  gap: 5px;
+}
+
+.touch-driving {
+  display: grid;
+  grid-template:
+    "drift accelerate" 44px
+    "drift brake" 44px
+    / 66px 66px;
+  gap: 5px;
+}
+
+.touch-control {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 54%);
+  border-radius: 12px;
+  background: rgb(35 52 43 / 76%);
+  box-shadow: 0 2px 6px rgb(22 34 27 / 22%);
+  color: #fffdf1;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 900;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+.touch-control:focus-visible {
+  outline: 3px solid #fffdf1;
+  outline-offset: 2px;
+}
+
+.touch-control.is-pressed {
+  background: #f6c64a;
+  color: #23342b;
+  transform: translateY(1px);
+}
+
+.touch-up {
+  grid-area: up;
+}
+
+.touch-left {
+  grid-area: left;
+}
+
+.touch-down {
+  grid-area: down;
+}
+
+.touch-right {
+  grid-area: right;
+}
+
+.touch-drift {
+  grid-area: drift;
+  background: rgb(181 82 60 / 88%);
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+}
+
+.touch-accelerate {
+  grid-area: accelerate;
+  background: rgb(246 198 74 / 92%);
+  color: #23342b;
+  font-size: 0.75rem;
+}
+
+.touch-brake {
+  grid-area: brake;
+  font-size: 0.65rem;
+}
+
 .control-guide > span:first-child {
   display: flex;
   gap: 3px;
@@ -526,15 +620,31 @@ kbd {
 
   .game-viewport {
     aspect-ratio: 4 / 3;
-    min-height: 240px;
+    min-height: 340px;
   }
 
   .control-guide {
-    right: 10px;
-    bottom: 10px;
-    gap: 6px;
-    padding: 7px;
-    font-size: 0.65rem;
+    display: none;
+  }
+
+  .touch-controls {
+    display: flex;
+  }
+
+  .touch-steering {
+    grid-template:
+      ". up ." 38px
+      "left down right" 38px
+      / 38px 38px 38px;
+    gap: 4px;
+  }
+
+  .touch-driving {
+    grid-template:
+      "drift accelerate" 40px
+      "drift brake" 40px
+      / 60px 60px;
+    gap: 4px;
   }
 
   .speedometer {
@@ -550,21 +660,28 @@ kbd {
   }
 
   .race-panel {
-    top: 10px;
+    top: 88px;
     padding: 8px 11px;
   }
 
   .minimap-panel {
     bottom: 10px;
     left: 10px;
-    width: clamp(112px, 29%, 160px);
+    width: clamp(78px, 22%, 96px);
     padding: 7px;
   }
 
   .minimap-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 2px;
+    justify-content: center;
+    margin-bottom: 3px;
+  }
+
+  .minimap-heading > span {
+    display: none;
+  }
+
+  .minimap-heading strong {
+    font-size: 0.68rem;
   }
 
   .race-metrics {
@@ -587,5 +704,78 @@ kbd {
 
   .game-footer {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 380px) {
+  .touch-controls {
+    right: 10px;
+    gap: 3px;
+  }
+
+  .touch-steering {
+    grid-template:
+      ". up ." 32px
+      "left down right" 32px
+      / 30px 30px 30px;
+    gap: 3px;
+  }
+
+  .touch-driving {
+    grid-template:
+      "drift accelerate" 34px
+      "drift brake" 34px
+      / 32px 32px;
+    gap: 3px;
+  }
+
+  .touch-control {
+    border-radius: 9px;
+    font-size: 0.9rem;
+  }
+
+  .touch-drift,
+  .touch-brake,
+  .touch-accelerate {
+    font-size: 0.53rem;
+    letter-spacing: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .control-guide {
+    display: none;
+  }
+
+  .touch-controls {
+    display: flex;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 520px) {
+  .game-shell {
+    width: calc(100% - 16px);
+    height: 100svh;
+    min-height: 0;
+    padding-block: 8px;
+  }
+
+  .game-header,
+  .game-footer {
+    display: none;
+  }
+
+  .game-viewport {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .control-guide {
+    display: none;
+  }
+
+  .touch-controls {
+    display: flex;
   }
 }

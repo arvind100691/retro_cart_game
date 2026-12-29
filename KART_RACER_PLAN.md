@@ -48,19 +48,23 @@ Build a single-player, 3D arcade racer with one original kart and one original t
   Three AI karts follow the course, change lanes around nearby traffic, recover
   if they stop moving, and count toward the live position ranking.
 
-## 8. Add original visuals and sound — in progress
+## 8. Add original visuals and sound — complete
 
 - Replace placeholders with original low-poly kart, track, scenery, and UI assets.
 - Add engine, drift, boost, and interface sounds.
 - Added custom low-poly driver and kart details, plus synthesized engine, drift,
-  boost, countdown, and finish sounds. Track and scenery art remain to be
-  polished.
+  boost, countdown, and finish sounds. Textured road surfaces, a low-poly pine
+  perimeter, and shoreline stones complete the original track scenery.
 - **Done when:** the game has a consistent, recognizable style and feedback for key actions.
 
-## 9. Test and polish
+## 9. Test and polish — in progress
 
 - Test keyboard and touch controls, different screen sizes, and major browsers.
 - Fix handling issues, performance problems, and confusing UI.
+- Added hold-to-use touch controls with pointer-cancel and blur recovery, plus
+  portrait and short-landscape layouts. Desktop, narrow portrait, and landscape
+  layouts and touch driving have been verified in Chromium; testing in other
+  major browsers remains.
 - **Done when:** the game is reliably playable on the intended devices.
 
 ## 10. Publish

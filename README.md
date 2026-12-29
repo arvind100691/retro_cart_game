@@ -29,7 +29,7 @@ src/
   game/
     createGame.ts      Scene, camera, HUD, and race lifecycle
     createKart.ts      Original low-poly kart and driver geometry
-    createTrack.ts     Loop geometry, boundaries, and lap progress
+    createTrack.ts     Loop geometry, scenery, boundaries, and lap progress
     createOpponents.ts Track-following AI racers and recovery
     kartCollision.ts   Player-to-opponent collision and knockback
     drivingModel.ts    Arcade acceleration, steering, drift, and boost
@@ -50,3 +50,5 @@ with smaller optional patches; each surface changes top speed and grip.
 The karts now have original driver, wheel, bumper, light, and spoiler details.
 Synthesized engine, drift, boost, countdown, and finish sounds are enabled after
 the first user input; sound requires a browser that supports Web Audio.
+Touchscreen layouts include hold-to-use steering, acceleration, braking, and
+drift controls. Keyboard players can use WASD or the arrow keys and Space.

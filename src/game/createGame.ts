@@ -109,10 +109,71 @@ export function createGame(
   }
 
   const pressedKeys = new Set<string>();
+  const activeTouchPointers = new Map<
+    number,
+    { control: string; button: HTMLButtonElement }
+  >();
+  const activeTouchCounts = new Map<string, number>();
+  const touchControlButtons = Array.from(
+    container.querySelectorAll<HTMLButtonElement>("[data-game-control]"),
+  );
+  const isControlPressed = (...codes: string[]) =>
+    codes.some(
+      (code) =>
+        pressedKeys.has(code) || (activeTouchCounts.get(code) ?? 0) > 0,
+    );
   const collidingOpponents = new Set<THREE.Group>();
   let wasDrifting = false;
   let wasBoosting = false;
   let lastCountdownValue = COUNTDOWN_SECONDS + 1;
+  const onTouchPointerDown = (event: PointerEvent) => {
+    const button = event.currentTarget;
+    if (!(button instanceof HTMLButtonElement)) return;
+    const control = button.dataset.gameControl;
+    if (!control || !CONTROL_KEYS.has(control)) return;
+
+    event.preventDefault();
+    if (activeTouchPointers.has(event.pointerId)) return;
+    button.setPointerCapture(event.pointerId);
+    activeTouchPointers.set(event.pointerId, { control, button });
+    activeTouchCounts.set(
+      control,
+      (activeTouchCounts.get(control) ?? 0) + 1,
+    );
+    button.classList.add("is-pressed");
+    button.setAttribute("aria-pressed", "true");
+    void enableRaceAudio().catch((error: unknown) => {
+      console.error("Unable to enable race audio.", error);
+    });
+  };
+  const onTouchPointerRelease = (event: PointerEvent) => {
+    const activePointer = activeTouchPointers.get(event.pointerId);
+    if (!activePointer) return;
+
+    activeTouchPointers.delete(event.pointerId);
+    const remainingCount = (activeTouchCounts.get(activePointer.control) ?? 1) - 1;
+    if (remainingCount === 0) {
+      activeTouchCounts.delete(activePointer.control);
+    } else {
+      activeTouchCounts.set(activePointer.control, remainingCount);
+    }
+
+    const buttonStillPressed = Array.from(activeTouchPointers.values()).some(
+      (pointer) => pointer.button === activePointer.button,
+    );
+    if (!buttonStillPressed) {
+      activePointer.button.classList.remove("is-pressed");
+      activePointer.button.setAttribute("aria-pressed", "false");
+    }
+  };
+  const releaseAllTouchPointers = () => {
+    activeTouchPointers.clear();
+    activeTouchCounts.clear();
+    for (const button of touchControlButtons) {
+      button.classList.remove("is-pressed");
+      button.setAttribute("aria-pressed", "false");
+    }
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     void enableRaceAudio().catch((error: unknown) => {
       console.error("Unable to enable race audio.", error);
@@ -123,11 +184,20 @@ export function createGame(
     }
   };
   const onKeyUp = (event: KeyboardEvent) => pressedKeys.delete(event.code);
-  const onWindowBlur = () => pressedKeys.clear();
+  const onWindowBlur = () => {
+    pressedKeys.clear();
+    releaseAllTouchPointers();
+  };
 
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onWindowBlur);
+  for (const button of touchControlButtons) {
+    button.addEventListener("pointerdown", onTouchPointerDown);
+    button.addEventListener("pointerup", onTouchPointerRelease);
+    button.addEventListener("pointercancel", onTouchPointerRelease);
+    button.addEventListener("lostpointercapture", onTouchPointerRelease);
+  }
 
   const resizeObserver = new ResizeObserver(() => {
     const { width, height } = container.getBoundingClientRect();
@@ -165,6 +235,7 @@ export function createGame(
     progress = track.resetProgress();
     opponents.reset();
     collidingOpponents.clear();
+    releaseAllTouchPointers();
     wasDrifting = false;
     wasBoosting = false;
     lastCountdownValue = COUNTDOWN_SECONDS + 1;
@@ -267,8 +338,8 @@ export function createGame(
 
     const steering =
       raceState === "racing"
-        ? Number(pressedKeys.has("ArrowRight") || pressedKeys.has("KeyD")) -
-          Number(pressedKeys.has("ArrowLeft") || pressedKeys.has("KeyA"))
+        ? Number(isControlPressed("ArrowRight", "KeyD")) -
+          Number(isControlPressed("ArrowLeft", "KeyA"))
         : 0;
     const previousPosition = kart.root.position.clone();
     const offRoad = track.confineToRoad(kart.root.position);
@@ -278,12 +349,12 @@ export function createGame(
       {
         throttle:
           raceState === "racing" &&
-          (pressedKeys.has("ArrowUp") || pressedKeys.has("KeyW")),
+          isControlPressed("ArrowUp", "KeyW"),
         brake:
           raceState === "racing" &&
-          (pressedKeys.has("ArrowDown") || pressedKeys.has("KeyS")),
+          isControlPressed("ArrowDown", "KeyS"),
         steering,
-        drift: raceState === "racing" && pressedKeys.has("Space"),
+        drift: raceState === "racing" && isControlPressed("Space"),
         offRoad,
         surface: roadSurface,
       },
@@ -295,7 +366,7 @@ export function createGame(
     wasBoosting = driving.boostActive;
     raceAudio?.updateEngine(
       driving.speed,
-      pressedKeys.has("ArrowUp") || pressedKeys.has("KeyW"),
+      isControlPressed("ArrowUp", "KeyW"),
       raceState === "racing",
     );
 
@@ -414,6 +485,12 @@ export function createGame(
   };
   window.addEventListener("keydown", onRestartKeyDown);
   restartButton.addEventListener("click", onRestartButtonClick);
+  const touchPointerEvents = [
+    "pointerdown",
+    "pointerup",
+    "pointercancel",
+    "lostpointercapture",
+  ] as const;
   renderFrame(performance.now());
 
   return {
@@ -424,6 +501,16 @@ export function createGame(
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onWindowBlur);
       restartButton.removeEventListener("click", onRestartButtonClick);
+      for (const button of touchControlButtons) {
+        for (const eventName of touchPointerEvents) {
+          button.removeEventListener(
+            eventName,
+            eventName === "pointerdown"
+              ? onTouchPointerDown
+              : onTouchPointerRelease,
+          );
+        }
+      }
       resizeObserver.disconnect();
       drivingModel.stop();
       raceAudio?.dispose();
