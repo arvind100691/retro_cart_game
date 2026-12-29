@@ -14,7 +14,7 @@
       <header class="game-header">
         <p class="eyebrow">Prototype 01</p>
         <h1>Retro Kart Racer</h1>
-        <p class="game-status">Get a feel for the kart on the practice pad.</p>
+        <p class="game-status">Follow the loop and cross each checkpoint in order.</p>
       </header>
       <section class="game-viewport" aria-label="3D game preview">
         <div id="game-root">
@@ -22,6 +22,10 @@
             <span class="speedometer-label">Speed</span>
             <strong data-speed-value aria-live="off">00</strong>
             <span class="speedometer-unit">km/h</span>
+          </div>
+          <div class="progress-panel" aria-label="Track progress">
+            <span class="progress-label">Race progress</span>
+            <strong data-progress-value aria-live="polite">LAP 1 · CHECKPOINT 2/4</strong>
           </div>
           <div class="drift-panel" aria-label="Drift boost meter">
             <div class="drift-panel-heading">
@@ -47,7 +51,7 @@
         </div>
       </section>
       <footer class="game-footer">
-        <span>Accelerate, brake, reverse, and steer around the pad.</span>
+        <span>Accelerate, brake, reverse, and steer around the course.</span>
         <span>Release Space when charged to boost</span>
       </footer>
     </main>

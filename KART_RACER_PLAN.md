@@ -22,7 +22,7 @@ Build a single-player, 3D arcade racer with one original kart and one original t
 - Implement drifting and a short boost after a successful drift.
 - **Done when:** driving feels playful and controllable rather than like a simulator.
 
-## 4. Create the first track
+## 4. Create the first track — complete
 
 - Build an original loop with turns, boundaries, and a distinct visual theme.
 - Add checkpoints so the game can track the kart's progress around the course.

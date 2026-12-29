@@ -115,6 +115,38 @@ h1 {
   letter-spacing: -0.06em;
 }
 
+.progress-panel {
+  position: absolute;
+  z-index: 1;
+  top: 18px;
+  left: 50%;
+  display: grid;
+  gap: 5px;
+  padding: 10px 14px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 12px;
+  background: rgb(35 52 43 / 78%);
+  color: #fffdf1;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.progress-label {
+  color: #d7e5d7;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.progress-panel strong {
+  color: #f6c64a;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
 .drift-panel {
   position: absolute;
   z-index: 1;
@@ -256,6 +288,11 @@ kbd {
     right: 10px;
     width: min(220px, 54%);
     padding: 9px;
+  }
+
+  .progress-panel {
+    top: 68px;
+    padding: 8px 11px;
   }
 
   .drift-panel-heading {

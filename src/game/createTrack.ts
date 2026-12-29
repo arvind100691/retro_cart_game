@@ -1,0 +1,372 @@
+import * as THREE from "three";
+
+const TRACK_HALF_WIDTH = 4.7;
+const DRIVEABLE_HALF_WIDTH = TRACK_HALF_WIDTH - 0.65;
+const CURB_WIDTH = 0.48;
+const SAMPLE_COUNT = 256;
+const CHECKPOINT_COUNT = 4;
+
+export interface TrackProgress {
+  lap: number;
+  nextCheckpoint: number;
+}
+
+export interface Track {
+  group: THREE.Group;
+  checkpointCount: number;
+  startPosition: THREE.Vector3;
+  startHeading: number;
+  confineToRoad: (position: THREE.Vector3) => boolean;
+  updateProgress: (
+    previousPosition: THREE.Vector3,
+    currentPosition: THREE.Vector3,
+  ) => TrackProgress;
+}
+
+interface TrackSample {
+  position: THREE.Vector3;
+  tangent: THREE.Vector3;
+}
+
+export function createTrack(): Track {
+  const group = new THREE.Group();
+  const course = createCourseCurve();
+  const samples = createTrackSamples(course);
+
+  addGround(group);
+  addRoad(group, course);
+  addCurbs(group, course);
+  addCenterMarkers(group, course);
+  addCheckpointGates(group, course);
+
+  const start = course.getPointAt(0);
+  const startTangent = course.getTangentAt(0).normalize();
+  const startHeading = Math.atan2(-startTangent.x, -startTangent.z);
+  const startPosition = start
+    .clone()
+    .addScaledVector(startTangent, 1.4);
+  startPosition.y = 0;
+
+  let lap = 1;
+  let nextCheckpoint = 1;
+
+  return {
+    group,
+    checkpointCount: CHECKPOINT_COUNT,
+    startPosition,
+    startHeading,
+    confineToRoad: (position) => confineToRoad(position, samples),
+    updateProgress: (previousPosition, currentPosition) => {
+      const previousIndex = findNearestTrackPoint(previousPosition, samples).index;
+      const currentIndex = findNearestTrackPoint(currentPosition, samples).index;
+      const sampleDelta =
+        (currentIndex - previousIndex + SAMPLE_COUNT) % SAMPLE_COUNT;
+      const targetIndex = Math.round(
+        (nextCheckpoint / CHECKPOINT_COUNT) * SAMPLE_COUNT,
+      );
+      const samplesUntilCheckpoint =
+        (targetIndex - previousIndex + SAMPLE_COUNT) % SAMPLE_COUNT;
+
+      if (
+        sampleDelta > 0 &&
+        sampleDelta <= SAMPLE_COUNT / 8 &&
+        samplesUntilCheckpoint > 0 &&
+        samplesUntilCheckpoint <= sampleDelta
+      ) {
+        if (nextCheckpoint === 0) lap += 1;
+        nextCheckpoint = (nextCheckpoint + 1) % CHECKPOINT_COUNT;
+      }
+
+      return { lap, nextCheckpoint: nextCheckpoint + 1 };
+    },
+  };
+}
+
+function createCourseCurve(): THREE.CatmullRomCurve3 {
+  const controlPoints = Array.from({ length: 12 }, (_, index) => {
+    const angle = (index / 12) * Math.PI * 2;
+    return new THREE.Vector3(
+      Math.cos(angle) * 12.8,
+      0,
+      Math.sin(angle) * 12.8,
+    );
+  });
+
+  return new THREE.CatmullRomCurve3(
+    controlPoints,
+    true,
+    "centripetal",
+    0.5,
+  );
+}
+
+function createTrackSamples(curve: THREE.Curve<THREE.Vector3>): TrackSample[] {
+  return Array.from({ length: SAMPLE_COUNT }, (_, index) => {
+    const t = index / SAMPLE_COUNT;
+    return {
+      position: curve.getPointAt(t),
+      tangent: curve.getTangentAt(t).normalize(),
+    };
+  });
+}
+
+function addGround(group: THREE.Group): void {
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(70, 70),
+    new THREE.MeshStandardMaterial({ color: "#7fb46a", roughness: 1 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.08;
+  ground.receiveShadow = true;
+  group.add(ground);
+}
+
+function addRoad(
+  group: THREE.Group,
+  curve: THREE.Curve<THREE.Vector3>,
+): void {
+  const road = createRibbon(
+    curve,
+    TRACK_HALF_WIDTH,
+    0.005,
+    new THREE.MeshStandardMaterial({
+      color: "#687478",
+      roughness: 1,
+      side: THREE.DoubleSide,
+    }),
+  );
+  road.receiveShadow = true;
+  group.add(road);
+}
+
+function addCurbs(
+  group: THREE.Group,
+  curve: THREE.Curve<THREE.Vector3>,
+): void {
+  const curbMaterials = [
+    new THREE.MeshStandardMaterial({ color: "#ed684c", roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: "#f5edcf", roughness: 1 }),
+  ];
+  const curbSegments = 96;
+
+  for (let side = -1; side <= 1; side += 2) {
+    for (let index = 0; index < curbSegments; index += 1) {
+      const startT = index / curbSegments;
+      const endT = (index + 1) / curbSegments;
+      const centerT = (startT + endT) / 2;
+      const tangent = curve.getTangentAt(centerT).normalize();
+      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+      const center = curve.getPointAt(centerT);
+      center.addScaledVector(normal, side * (TRACK_HALF_WIDTH + CURB_WIDTH / 2));
+      const length = curve.getPointAt(startT).distanceTo(curve.getPointAt(endT));
+      const curb = new THREE.Mesh(
+        new THREE.BoxGeometry(length + 0.04, 0.12, CURB_WIDTH),
+        curbMaterials[index % curbMaterials.length],
+      );
+      curb.position.set(center.x, 0.065, center.z);
+      curb.rotation.y = Math.atan2(-tangent.z, tangent.x);
+      curb.receiveShadow = true;
+      group.add(curb);
+    }
+  }
+}
+
+function addCenterMarkers(
+  group: THREE.Group,
+  curve: THREE.Curve<THREE.Vector3>,
+): void {
+  const material = new THREE.MeshStandardMaterial({
+    color: "#f5edcf",
+    roughness: 1,
+  });
+  const markerCount = 56;
+  const markerLength = 0.42;
+  const markerWidth = 0.09;
+
+  for (let index = 0; index < markerCount; index += 1) {
+    const t = index / markerCount;
+    const point = curve.getPointAt(t);
+    const tangent = curve.getTangentAt(t).normalize();
+    const marker = new THREE.Mesh(
+      new THREE.BoxGeometry(markerWidth, 0.014, markerLength),
+      material,
+    );
+    marker.position.set(point.x, 0.019, point.z);
+    marker.rotation.y = Math.atan2(-tangent.x, -tangent.z);
+    group.add(marker);
+  }
+}
+
+function addCheckpointGates(
+  group: THREE.Group,
+  curve: THREE.Curve<THREE.Vector3>,
+): void {
+  const postMaterial = new THREE.MeshStandardMaterial({
+    color: "#f6c64a",
+    roughness: 0.6,
+    emissive: "#61420a",
+    emissiveIntensity: 0.18,
+  });
+  const beamMaterial = new THREE.MeshStandardMaterial({
+    color: "#ed684c",
+    roughness: 0.6,
+    emissive: "#5c1f12",
+    emissiveIntensity: 0.15,
+  });
+  const gateWidth = TRACK_HALF_WIDTH * 2 - 0.25;
+  const beamLength = gateWidth + 0.7;
+
+  for (let index = 0; index < CHECKPOINT_COUNT; index += 1) {
+    const point = curve.getPointAt(index / CHECKPOINT_COUNT);
+    const tangent = curve.getTangentAt(index / CHECKPOINT_COUNT).normalize();
+    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+    const gate = new THREE.Group();
+    gate.position.set(point.x, 0, point.z);
+    gate.rotation.y = Math.atan2(-tangent.x, -tangent.z);
+
+    for (const side of [-1, 1]) {
+      const post = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 2.4, 0.32),
+        postMaterial,
+      );
+      post.position.set(side * (gateWidth / 2), 1.2, 0);
+      post.castShadow = true;
+      gate.add(post);
+    }
+
+    const beam = new THREE.Mesh(
+      new THREE.BoxGeometry(beamLength, 0.24, 0.3),
+      beamMaterial,
+    );
+    beam.position.y = 2.4;
+    beam.castShadow = true;
+    gate.add(beam);
+
+    const marker = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.02, gateWidth),
+      new THREE.MeshStandardMaterial({ color: "#f6c64a", roughness: 0.8 }),
+    );
+    marker.position.set(
+      point.x + normal.x * 0.01,
+      0.024,
+      point.z + normal.z * 0.01,
+    );
+    marker.rotation.y = Math.atan2(-tangent.x, -tangent.z);
+    group.add(gate, marker);
+  }
+}
+
+function createRibbon(
+  curve: THREE.Curve<THREE.Vector3>,
+  halfWidth: number,
+  y: number,
+  material: THREE.Material,
+): THREE.Mesh {
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let index = 0; index <= SAMPLE_COUNT; index += 1) {
+    const t = index / SAMPLE_COUNT;
+    const center = curve.getPointAt(t);
+    const tangent = curve.getTangentAt(t).normalize();
+    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+    const left = center.clone().addScaledVector(normal, halfWidth);
+    const right = center.clone().addScaledVector(normal, -halfWidth);
+
+    positions.push(left.x, y, left.z, right.x, y, right.z);
+
+    if (index < SAMPLE_COUNT) {
+      const vertex = index * 2;
+      indices.push(
+        vertex,
+        vertex + 1,
+        vertex + 2,
+        vertex + 1,
+        vertex + 3,
+        vertex + 2,
+      );
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  return new THREE.Mesh(geometry, material);
+}
+
+function confineToRoad(
+  position: THREE.Vector3,
+  samples: TrackSample[],
+): boolean {
+  const nearest = findNearestTrackPoint(position, samples);
+  const isOffRoad = Math.abs(nearest.lateralOffset) > TRACK_HALF_WIDTH - 0.4;
+
+  if (Math.abs(nearest.lateralOffset) > DRIVEABLE_HALF_WIDTH) {
+    const confinedOffset =
+      Math.sign(nearest.lateralOffset) * DRIVEABLE_HALF_WIDTH;
+    position.copy(nearest.position);
+    position.addScaledVector(nearest.normal, confinedOffset);
+  }
+
+  return isOffRoad;
+}
+
+function findNearestTrackPoint(
+  position: THREE.Vector3,
+  samples: TrackSample[],
+): {
+  position: THREE.Vector3;
+  normal: THREE.Vector3;
+  lateralOffset: number;
+  index: number;
+} {
+  const nearestPosition = new THREE.Vector3();
+  const nearestTangent = new THREE.Vector3();
+  let nearestDistanceSquared = Number.POSITIVE_INFINITY;
+  let nearestIndex = 0;
+
+  for (let index = 0; index < samples.length; index += 1) {
+    const start = samples[index].position;
+    const end = samples[(index + 1) % samples.length].position;
+    const segmentX = end.x - start.x;
+    const segmentZ = end.z - start.z;
+    const segmentLengthSquared = segmentX * segmentX + segmentZ * segmentZ;
+    const segmentT = THREE.MathUtils.clamp(
+      ((position.x - start.x) * segmentX +
+        (position.z - start.z) * segmentZ) /
+        segmentLengthSquared,
+      0,
+      1,
+    );
+    const closestX = start.x + segmentX * segmentT;
+    const closestZ = start.z + segmentZ * segmentT;
+    const offsetX = position.x - closestX;
+    const offsetZ = position.z - closestZ;
+    const distanceSquared = offsetX * offsetX + offsetZ * offsetZ;
+
+    if (distanceSquared < nearestDistanceSquared) {
+      nearestDistanceSquared = distanceSquared;
+      nearestPosition.set(closestX, 0, closestZ);
+      nearestTangent.set(segmentX, 0, segmentZ).normalize();
+      nearestIndex = index;
+    }
+  }
+
+  const normal = new THREE.Vector3(-nearestTangent.z, 0, nearestTangent.x);
+  const lateralOffset = position
+    .clone()
+    .sub(nearestPosition)
+    .dot(normal);
+
+  return {
+    position: nearestPosition,
+    normal,
+    lateralOffset,
+    index: nearestIndex,
+  };
+}

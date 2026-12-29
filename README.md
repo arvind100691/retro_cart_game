@@ -27,7 +27,10 @@ npm run build
 ```text
 src/
   game/
-    createGame.ts   Three.js scene setup and lifecycle
+    createGame.ts      Three.js scene setup and lifecycle
+    createKart.ts      Placeholder kart geometry
+    createTrack.ts     Loop geometry, boundaries, and checkpoints
+    drivingModel.ts    Arcade acceleration, steering, drift, and boost
   main.ts           Browser entry point
   styles.css        Page and game viewport styling
 index.html          App shell

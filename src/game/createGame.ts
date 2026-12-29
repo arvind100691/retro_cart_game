@@ -1,13 +1,11 @@
 import * as THREE from "three";
 import { createKart } from "./createKart";
 import { createDrivingModel } from "./drivingModel";
-import { createTestArea } from "./createTestArea";
+import { createTrack } from "./createTrack";
 
 export interface GameInstance {
   dispose: () => void;
 }
-
-const ARENA_LIMIT = 12.45;
 
 const CONTROL_KEYS = new Set([
   "ArrowUp",
@@ -26,6 +24,7 @@ export function createGame(
   speedDisplay: HTMLElement,
   driftMeter: HTMLElement,
   driftStatus: HTMLElement,
+  progressDisplay: HTMLElement,
 ): GameInstance {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#b7e6ec");
@@ -50,10 +49,11 @@ export function createGame(
   sunLight.castShadow = true;
   scene.add(sunLight);
 
-  scene.add(createTestArea());
-
+  const track = createTrack();
+  scene.add(track.group);
   const kart = createKart();
-  kart.root.position.z = 3;
+  kart.root.position.copy(track.startPosition);
+  kart.root.rotation.y = track.startHeading;
   scene.add(kart.root);
   const drivingModel = createDrivingModel();
   const meterFill = driftMeter.querySelector<HTMLElement>(".drift-meter-fill");
@@ -98,12 +98,15 @@ export function createGame(
     const steering =
       Number(pressedKeys.has("ArrowRight") || pressedKeys.has("KeyD")) -
       Number(pressedKeys.has("ArrowLeft") || pressedKeys.has("KeyA"));
+    const previousPosition = kart.root.position.clone();
+    const offRoad = track.confineToRoad(kart.root.position);
     const driving = drivingModel.update(
       {
         throttle: pressedKeys.has("ArrowUp") || pressedKeys.has("KeyW"),
         brake: pressedKeys.has("ArrowDown") || pressedKeys.has("KeyS"),
         steering,
         drift: pressedKeys.has("Space"),
+        offRoad,
       },
       deltaTime,
     );
@@ -114,30 +117,20 @@ export function createGame(
     const right = new THREE.Vector3(Math.cos(heading), 0, -Math.sin(heading));
     kart.root.position.addScaledVector(forward, driving.forwardSpeed * deltaTime);
     kart.root.position.addScaledVector(right, driving.lateralSpeed * deltaTime);
-
-    if (
-      Math.abs(kart.root.position.x) > ARENA_LIMIT ||
-      Math.abs(kart.root.position.z) > ARENA_LIMIT
-    ) {
-      kart.root.position.x = THREE.MathUtils.clamp(
-        kart.root.position.x,
-        -ARENA_LIMIT,
-        ARENA_LIMIT,
-      );
-      kart.root.position.z = THREE.MathUtils.clamp(
-        kart.root.position.z,
-        -ARENA_LIMIT,
-        ARENA_LIMIT,
-      );
-      drivingModel.stop();
-    }
+    track.confineToRoad(kart.root.position);
+    const progress = track.updateProgress(previousPosition, kart.root.position);
 
     const wheelRotation = (driving.speed * deltaTime) / 0.31;
     for (const wheel of kart.wheels) {
       wheel.rotation.x += wheelRotation;
     }
 
-    const targetCameraPosition = kart.root.position.clone().add(cameraOffset);
+    const rotatedCameraOffset = cameraOffset
+      .clone()
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), kart.root.rotation.y);
+    const targetCameraPosition = kart.root.position
+      .clone()
+      .add(rotatedCameraOffset);
     camera.position.lerp(targetCameraPosition, 1 - Math.exp(-4 * deltaTime));
     camera.lookAt(kart.root.position.x, 0.3, kart.root.position.z);
 
@@ -163,6 +156,7 @@ export function createGame(
         : driving.isDrifting
           ? "drifting"
           : "idle";
+    progressDisplay.textContent = `LAP ${progress.lap}  ·  CHECKPOINT ${progress.nextCheckpoint}/${track.checkpointCount}`;
     renderer.render(scene, camera);
   };
   renderFrame(performance.now());

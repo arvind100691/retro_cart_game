@@ -3,6 +3,7 @@ export interface DrivingInput {
   brake: boolean;
   steering: number;
   drift: boolean;
+  offRoad: boolean;
 }
 
 export interface DrivingFrame {
@@ -23,11 +24,12 @@ export interface DrivingModel {
 const MAX_FORWARD_SPEED = 12;
 const MAX_REVERSE_SPEED = 4;
 const BOOST_SPEED = 16;
+const MAX_OFFROAD_SPEED = 4;
 const ACCELERATION = 9;
 const BOOST_ACCELERATION = 13;
 const BRAKING = 16;
 const COAST_DRAG = 4;
-const TURN_RATE = 2.2;
+const TURN_RATE = 1;
 const DRIFT_TURN_MULTIPLIER = 1.3;
 const DRIFT_TRACTION = 2.4;
 const GRIP_TRACTION = 9;
@@ -56,6 +58,7 @@ export function createDrivingModel(): DrivingModel {
       const dt = Math.max(0, Math.min(deltaTime, 0.05));
       const drifting =
         input.drift &&
+        !input.offRoad &&
         Math.abs(forwardSpeed) >= MIN_DRIFT_SPEED &&
         input.steering !== 0;
       const speedRatio = Math.min(
@@ -85,17 +88,21 @@ export function createDrivingModel(): DrivingModel {
       boostRemaining = Math.max(0, boostRemaining - dt);
 
       if (input.throttle) {
-        const speedLimit = boostRemaining > 0 ? BOOST_SPEED : MAX_FORWARD_SPEED;
+        const speedLimit = input.offRoad
+          ? MAX_OFFROAD_SPEED
+          : boostRemaining > 0
+            ? BOOST_SPEED
+            : MAX_FORWARD_SPEED;
         if (forwardSpeed > speedLimit) {
           forwardSpeed = Math.max(
             speedLimit,
-            forwardSpeed - COAST_DRAG * dt,
+            forwardSpeed - (input.offRoad ? 12 : COAST_DRAG) * dt,
           );
         } else {
           forwardSpeed = Math.min(
             speedLimit,
             forwardSpeed +
-              (ACCELERATION +
+              ((input.offRoad ? ACCELERATION * 0.4 : ACCELERATION) +
                 (boostRemaining > 0 ? BOOST_ACCELERATION : 0)) *
                 dt,
           );
@@ -111,7 +118,10 @@ export function createDrivingModel(): DrivingModel {
               );
       }
       if (!input.throttle && !input.brake) {
-        forwardSpeed = approachZero(forwardSpeed, COAST_DRAG * dt);
+        forwardSpeed = approachZero(
+          forwardSpeed,
+          (input.offRoad ? 12 : COAST_DRAG) * dt,
+        );
       }
 
       const currentSpeedRatio = Math.min(
