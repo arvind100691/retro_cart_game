@@ -43,3 +43,5 @@ changes when approaching traffic, a live position ranking, and player-to-AI
 kart collisions with knockback. The minimap tracks each opponent with a color
 that matches its kart. The course is surrounded by textured grass and gravel
 shoulders, with a small shoreline and pond inside the loop.
+The drivable surface also alternates between asphalt, gravel, grass, and water,
+with smaller optional patches; each surface changes top speed and grip.

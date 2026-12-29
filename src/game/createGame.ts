@@ -29,6 +29,7 @@ type RaceState = "countdown" | "racing" | "finished";
 export function createGame(
   container: HTMLElement,
   speedDisplay: HTMLElement,
+  roadSurfaceDisplay: HTMLElement,
   driftMeter: HTMLElement,
   driftStatus: HTMLElement,
   progressDisplay: HTMLElement,
@@ -162,6 +163,7 @@ export function createGame(
       );
     camera.lookAt(kart.root.position.x, 0.3, kart.root.position.z);
     speedDisplay.textContent = "00";
+    roadSurfaceDisplay.textContent = "ASPHALT";
     driftMeter.setAttribute("aria-valuenow", "0");
     meterFill.style.transform = "scaleX(0)";
     driftStatus.textContent = "HOLD SPACE + TURN";
@@ -245,6 +247,8 @@ export function createGame(
         : 0;
     const previousPosition = kart.root.position.clone();
     const offRoad = track.confineToRoad(kart.root.position);
+    const roadSurface = track.getRoadSurface(kart.root.position);
+    roadSurfaceDisplay.textContent = roadSurface.toUpperCase();
     const driving = drivingModel.update(
       {
         throttle:
@@ -256,6 +260,7 @@ export function createGame(
         steering,
         drift: raceState === "racing" && pressedKeys.has("Space"),
         offRoad,
+        surface: roadSurface,
       },
       deltaTime,
     );

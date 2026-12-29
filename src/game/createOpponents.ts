@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { createKart, type Kart } from "./createKart";
-import type { Track } from "./createTrack";
+import {
+  SURFACE_SPEED_MULTIPLIERS,
+  type Track,
+} from "./createTrack";
 
 const OPPONENTS = [
   { bodyColor: "#4b8fc1", accentColor: "#d8edf2", speed: 9.4, lane: -1.2 },
@@ -89,7 +92,8 @@ export function createOpponents(track: Track, scene: THREE.Scene): OpponentRace 
         racer.distance += RECOVERY_DISTANCE;
       }
 
-      racer.distance += racer.speed * dt;
+      const surface = track.getRoadSurface(racer.kart.root.position);
+      racer.distance += racer.speed * SURFACE_SPEED_MULTIPLIERS[surface] * dt;
 
       const point = track.getCoursePoint(
         racer.distance / track.courseLength,

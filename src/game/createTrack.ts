@@ -7,6 +7,37 @@ const SAMPLE_COUNT = 256;
 const CHECKPOINT_COUNT = 4;
 const MAP_BOUNDS = 19;
 
+export type TrackSurface = "asphalt" | "gravel" | "grass" | "water";
+
+export const SURFACE_SPEED_MULTIPLIERS: Record<TrackSurface, number> = {
+  asphalt: 1,
+  gravel: 0.68,
+  grass: 0.46,
+  water: 0.6,
+};
+
+const FULL_WIDTH_SURFACE_SECTIONS: Array<{
+  start: number;
+  end: number;
+  surface: TrackSurface;
+}> = [
+  { start: 0.14, end: 0.2, surface: "gravel" },
+  { start: 0.43, end: 0.47, surface: "grass" },
+  { start: 0.72, end: 0.76, surface: "water" },
+];
+
+const SURFACE_PATCHES: Array<{
+  start: number;
+  end: number;
+  inner: number;
+  outer: number;
+  surface: TrackSurface;
+}> = [
+  { start: 0.3, end: 0.35, inner: -3.1, outer: -0.25, surface: "gravel" },
+  { start: 0.56, end: 0.61, inner: 0.25, outer: 3.1, surface: "grass" },
+  { start: 0.87, end: 0.92, inner: -3.1, outer: -0.25, surface: "water" },
+];
+
 export interface TrackProgress {
   lap: number;
   nextCheckpoint: number;
@@ -27,6 +58,7 @@ export interface Track {
     lateralOffset?: number,
   ) => { position: THREE.Vector3; heading: number };
   getCourseProgress: (position: THREE.Vector3) => number;
+  getRoadSurface: (position: THREE.Vector3) => TrackSurface;
   confineToRoad: (position: THREE.Vector3) => boolean;
   resetProgress: () => TrackProgress;
   updateProgress: (
@@ -44,11 +76,13 @@ export function createTrack(): Track {
   const group = new THREE.Group();
   const course = createCourseCurve();
   const samples = createTrackSamples(course);
+  const roadMaterials = createRoadMaterials();
 
   addGround(group);
   addPond(group);
   addGravelShoulders(group, course);
-  addRoad(group, course);
+  addRoad(group, course, roadMaterials);
+  addSurfacePatches(group, course, roadMaterials);
   addCurbs(group, course);
   addCenterMarkers(group, course);
 
@@ -92,6 +126,7 @@ export function createTrack(): Track {
     },
     getCourseProgress: (position) =>
       findNearestTrackPoint(position, samples).index / SAMPLE_COUNT,
+    getRoadSurface: (position) => getRoadSurface(position, samples),
     confineToRoad: (position) => confineToRoad(position, samples),
     resetProgress: () => {
       lap = 1;
@@ -375,19 +410,190 @@ function createSurfaceTexture(
 function addRoad(
   group: THREE.Group,
   curve: THREE.Curve<THREE.Vector3>,
+  materials: THREE.MeshStandardMaterial[],
 ): void {
-  const road = createRibbon(
-    curve,
-    TRACK_HALF_WIDTH,
-    0.005,
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indicesBySurface = new Map<TrackSurface, number[]>(
+    ROAD_SURFACE_TYPES.map((surface) => [surface, []]),
+  );
+
+  for (let index = 0; index < SAMPLE_COUNT; index += 1) {
+    const startT = index / SAMPLE_COUNT;
+    const endT = (index + 1) / SAMPLE_COUNT;
+    const start = curve.getPointAt(startT);
+    const end = curve.getPointAt(endT);
+    const startTangent = curve.getTangentAt(startT).normalize();
+    const endTangent = curve.getTangentAt(endT).normalize();
+    const startNormal = new THREE.Vector3(-startTangent.z, 0, startTangent.x);
+    const endNormal = new THREE.Vector3(-endTangent.z, 0, endTangent.x);
+    const startLeft = start
+      .clone()
+      .addScaledVector(startNormal, TRACK_HALF_WIDTH);
+    const startRight = start
+      .clone()
+      .addScaledVector(startNormal, -TRACK_HALF_WIDTH);
+    const endLeft = end
+      .clone()
+      .addScaledVector(endNormal, TRACK_HALF_WIDTH);
+    const endRight = end
+      .clone()
+      .addScaledVector(endNormal, -TRACK_HALF_WIDTH);
+    const baseVertex = positions.length / 3;
+    positions.push(
+      startLeft.x, 0.005, startLeft.z,
+      startRight.x, 0.005, startRight.z,
+      endLeft.x, 0.005, endLeft.z,
+      endRight.x, 0.005, endRight.z,
+    );
+    uvs.push(startT * 24, 0, startT * 24, 1, endT * 24, 0, endT * 24, 1);
+    indicesBySurface.get(getFullWidthSurface((startT + endT) / 2))?.push(
+      baseVertex,
+      baseVertex + 1,
+      baseVertex + 2,
+      baseVertex + 1,
+      baseVertex + 3,
+      baseVertex + 2,
+    );
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  const allIndices: number[] = [];
+  for (const surface of ROAD_SURFACE_TYPES) {
+    const indices = indicesBySurface.get(surface)!;
+    if (indices.length > 0) {
+      geometry.addGroup(
+        allIndices.length,
+        indices.length,
+        ROAD_SURFACE_TYPES.indexOf(surface),
+      );
+    }
+    allIndices.push(...indices);
+  }
+  geometry.setIndex(allIndices);
+  geometry.computeVertexNormals();
+
+  const road = new THREE.Mesh(geometry, materials);
+  road.receiveShadow = true;
+  group.add(road);
+}
+
+const ROAD_SURFACE_TYPES: TrackSurface[] = [
+  "asphalt",
+  "gravel",
+  "grass",
+  "water",
+];
+
+function createRoadMaterials(): THREE.MeshStandardMaterial[] {
+  return [
     new THREE.MeshStandardMaterial({
       color: "#687478",
       roughness: 1,
       side: THREE.DoubleSide,
     }),
+    new THREE.MeshStandardMaterial({
+      color: "#ffffff",
+      map: createSurfaceTexture("#aaa79c", "#898a83", "#c2bcae", "gravel"),
+      roughness: 1,
+      side: THREE.DoubleSide,
+    }),
+    new THREE.MeshStandardMaterial({
+      color: "#ffffff",
+      map: createSurfaceTexture("#7fb46a", "#75a85f", "#91bf74", "grass"),
+      roughness: 1,
+      side: THREE.DoubleSide,
+    }),
+    new THREE.MeshStandardMaterial({
+      color: "#ffffff",
+      map: createSurfaceTexture("#74c4c6", "#5aa6b2", "#98d2cc", "water"),
+      roughness: 0.3,
+      metalness: 0.06,
+      side: THREE.DoubleSide,
+    }),
+  ];
+}
+
+function addSurfacePatches(
+  group: THREE.Group,
+  curve: THREE.Curve<THREE.Vector3>,
+  materials: THREE.MeshStandardMaterial[],
+): void {
+  for (const patch of SURFACE_PATCHES) {
+    const startIndex = Math.floor(patch.start * SAMPLE_COUNT);
+    const endIndex = Math.ceil(patch.end * SAMPLE_COUNT);
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+
+    for (let index = startIndex; index <= endIndex; index += 1) {
+      const t = index / SAMPLE_COUNT;
+      const center = curve.getPointAt(t);
+      const tangent = curve.getTangentAt(t).normalize();
+      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+      const inner = center.clone().addScaledVector(normal, patch.inner);
+      const outer = center.clone().addScaledVector(normal, patch.outer);
+      positions.push(inner.x, 0.012, inner.z, outer.x, 0.012, outer.z);
+      uvs.push((index - startIndex) * 0.25, 0, (index - startIndex) * 0.25, 1);
+      if (index < endIndex) {
+        const vertex = (index - startIndex) * 2;
+        indices.push(
+          vertex,
+          vertex + 1,
+          vertex + 2,
+          vertex + 1,
+          vertex + 3,
+          vertex + 2,
+        );
+      }
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(positions, 3),
+    );
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    group.add(
+      new THREE.Mesh(
+        geometry,
+        materials[ROAD_SURFACE_TYPES.indexOf(patch.surface)],
+      ),
+    );
+  }
+}
+
+function getFullWidthSurface(progress: number): TrackSurface {
+  return (
+    FULL_WIDTH_SURFACE_SECTIONS.find(
+      (section) => progress >= section.start && progress < section.end,
+    )?.surface ?? "asphalt"
   );
-  road.receiveShadow = true;
-  group.add(road);
+}
+
+function getRoadSurface(
+  position: THREE.Vector3,
+  samples: TrackSample[],
+): TrackSurface {
+  const nearest = findNearestTrackPoint(position, samples);
+  const progress = nearest.index / SAMPLE_COUNT;
+  const patch = SURFACE_PATCHES.find(
+    (candidate) =>
+      progress >= candidate.start &&
+      progress < candidate.end &&
+      nearest.lateralOffset >= candidate.inner &&
+      nearest.lateralOffset <= candidate.outer,
+  );
+  if (patch) return patch.surface;
+  if (Math.abs(nearest.lateralOffset) > TRACK_HALF_WIDTH) return "grass";
+  return getFullWidthSurface(progress);
 }
 
 function addCurbs(
@@ -521,49 +727,6 @@ function addCenterMarkers(
     marker.rotation.y = Math.atan2(-tangent.x, -tangent.z);
     group.add(marker);
   }
-}
-
-function createRibbon(
-  curve: THREE.Curve<THREE.Vector3>,
-  halfWidth: number,
-  y: number,
-  material: THREE.Material,
-): THREE.Mesh {
-  const positions: number[] = [];
-  const indices: number[] = [];
-
-  for (let index = 0; index <= SAMPLE_COUNT; index += 1) {
-    const t = index / SAMPLE_COUNT;
-    const center = curve.getPointAt(t);
-    const tangent = curve.getTangentAt(t).normalize();
-    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
-    const left = center.clone().addScaledVector(normal, halfWidth);
-    const right = center.clone().addScaledVector(normal, -halfWidth);
-
-    positions.push(left.x, y, left.z, right.x, y, right.z);
-
-    if (index < SAMPLE_COUNT) {
-      const vertex = index * 2;
-      indices.push(
-        vertex,
-        vertex + 1,
-        vertex + 2,
-        vertex + 1,
-        vertex + 3,
-        vertex + 2,
-      );
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(positions, 3),
-  );
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-
-  return new THREE.Mesh(geometry, material);
 }
 
 function confineToRoad(

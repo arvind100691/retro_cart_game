@@ -1,9 +1,15 @@
+import {
+  SURFACE_SPEED_MULTIPLIERS,
+  type TrackSurface,
+} from "./createTrack";
+
 export interface DrivingInput {
   throttle: boolean;
   brake: boolean;
   steering: number;
   drift: boolean;
   offRoad: boolean;
+  surface: TrackSurface;
 }
 
 export interface DrivingFrame {
@@ -69,8 +75,17 @@ export function createDrivingModel(): DrivingModel {
         !input.offRoad &&
         Math.abs(forwardSpeed) >= MIN_DRIFT_SPEED &&
         input.steering !== 0;
+      const surfaceSpeed = SURFACE_SPEED_MULTIPLIERS[input.surface];
+      const surfaceGrip =
+        input.surface === "water"
+          ? 0.42
+          : input.surface === "grass"
+            ? 0.58
+            : input.surface === "gravel"
+              ? 0.76
+              : 1;
       const speedRatio = Math.min(
-        Math.abs(forwardSpeed) / MAX_FORWARD_SPEED,
+        Math.abs(forwardSpeed) / (MAX_FORWARD_SPEED * surfaceSpeed),
         1,
       );
 
@@ -99,8 +114,8 @@ export function createDrivingModel(): DrivingModel {
         const speedLimit = input.offRoad
           ? MAX_OFFROAD_SPEED
           : boostRemaining > 0
-            ? BOOST_SPEED
-            : MAX_FORWARD_SPEED;
+            ? BOOST_SPEED * surfaceSpeed
+            : MAX_FORWARD_SPEED * surfaceSpeed;
         if (forwardSpeed > speedLimit) {
           forwardSpeed = Math.max(
             speedLimit,
@@ -110,8 +125,12 @@ export function createDrivingModel(): DrivingModel {
           forwardSpeed = Math.min(
             speedLimit,
             forwardSpeed +
-              ((input.offRoad ? ACCELERATION * 0.4 : ACCELERATION) +
-                (boostRemaining > 0 ? BOOST_ACCELERATION : 0)) *
+              ((input.offRoad
+                ? ACCELERATION * 0.4
+                : ACCELERATION * surfaceSpeed) +
+                (boostRemaining > 0
+                  ? BOOST_ACCELERATION * surfaceSpeed
+                  : 0)) *
                 dt,
           );
         }
@@ -144,8 +163,10 @@ export function createDrivingModel(): DrivingModel {
       lateralSpeed = approachZero(
         lateralSpeed,
         (drifting
-          ? DRIFT_TRACTION
-          : GRIP_TRACTION * (1 - currentSpeedRatio * 0.25)) *
+          ? DRIFT_TRACTION * surfaceGrip
+          : GRIP_TRACTION *
+            surfaceGrip *
+            (1 - currentSpeedRatio * 0.25)) *
           dt,
       );
 

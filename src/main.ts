@@ -3,6 +3,8 @@ import "./styles.css";
 
 const gameRoot = document.querySelector<HTMLDivElement>("#game-root");
 const speedDisplay = document.querySelector<HTMLElement>("[data-speed-value]");
+const roadSurfaceDisplay =
+  document.querySelector<HTMLElement>("[data-road-surface]");
 const driftMeter = document.querySelector<HTMLElement>(".drift-meter-track");
 const driftStatus = document.querySelector<HTMLElement>("[data-drift-status]");
 const progressDisplay =
@@ -41,8 +43,8 @@ const minimapPlayer = document.querySelector<SVGCircleElement>(
 if (!gameRoot) {
   throw new Error('Game root element "#game-root" was not found.');
 }
-if (!speedDisplay) {
-  throw new Error("The speed display element was not found.");
+if (!speedDisplay || !roadSurfaceDisplay) {
+  throw new Error("The speed or road surface display element was not found.");
 }
 if (!driftMeter || !driftStatus) {
   throw new Error("The drift HUD elements were not found.");
@@ -77,6 +79,7 @@ if (
 const game = createGame(
   gameRoot,
   speedDisplay,
+  roadSurfaceDisplay,
   driftMeter,
   driftStatus,
   progressDisplay,
