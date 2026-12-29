@@ -1,0 +1,68 @@
+# Browser-Based Retro Kart Racer: Step-by-Step Plan
+
+## Starting scope
+
+Build a single-player, 3D arcade racer with one original kart and one original track. Aim for a colorful, low-poly look inspired by the PS1 era, while using original characters, names, tracks, and other assets.
+
+## 1. Set up the project
+
+- Create a web app using Vite, TypeScript, and Three.js.
+- Add a basic scene, camera, lighting, and render loop.
+- **Done when:** the game opens in a browser and displays a 3D scene.
+
+## 2. Build a driving test area
+
+- Create a flat surface and a simple placeholder kart.
+- Add keyboard controls for acceleration, braking, reverse, and steering.
+- **Done when:** the kart moves around predictably and stays responsive.
+
+## 3. Tune arcade handling
+
+- Add speed-dependent steering, traction, and skidding.
+- Implement drifting and a short boost after a successful drift.
+- **Done when:** driving feels playful and controllable rather than like a simulator.
+
+## 4. Create the first track
+
+- Build an original loop with turns, boundaries, and a distinct visual theme.
+- Add checkpoints so the game can track the kart's progress around the course.
+- **Done when:** the player can complete a lap without cutting across the track.
+
+## 5. Add the race camera and HUD
+
+- Add a smooth camera that follows behind the kart.
+- Display a countdown, lap count, race timer, and current position.
+- **Done when:** a complete race can be started and understood without developer tools.
+
+## 6. Add race flow
+
+- Implement start, countdown, racing, finish, and restart states.
+- Track lap times and show a results screen.
+- **Done when:** the player can finish a race and immediately start another.
+
+## 7. Add opponents
+
+- Start with simple computer-controlled karts that follow the track.
+- Add basic passing and recovery if an opponent gets stuck.
+- **Done when:** a race has multiple racers and a functioning position ranking.
+
+## 8. Add original visuals and sound
+
+- Replace placeholders with original low-poly kart, track, scenery, and UI assets.
+- Add engine, drift, boost, and interface sounds.
+- **Done when:** the game has a consistent, recognizable style and feedback for key actions.
+
+## 9. Test and polish
+
+- Test keyboard and touch controls, different screen sizes, and major browsers.
+- Fix handling issues, performance problems, and confusing UI.
+- **Done when:** the game is reliably playable on the intended devices.
+
+## 10. Publish
+
+- Build the production version and host it on a static web host.
+- **Done when:** players can open a public link and play.
+
+## First playable milestone
+
+Keep the first playable version small: one kart, one track, keyboard controls, drifting, checkpoints, and lap timing. Add opponents and extras only after that core loop feels fun.
