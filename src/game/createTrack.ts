@@ -9,6 +9,8 @@ const CHECKPOINT_COUNT = 4;
 export interface TrackProgress {
   lap: number;
   nextCheckpoint: number;
+  completedLaps: number;
+  completedLap: boolean;
 }
 
 export interface Track {
@@ -17,6 +19,7 @@ export interface Track {
   startPosition: THREE.Vector3;
   startHeading: number;
   confineToRoad: (position: THREE.Vector3) => boolean;
+  resetProgress: () => TrackProgress;
   updateProgress: (
     previousPosition: THREE.Vector3,
     currentPosition: THREE.Vector3,
@@ -49,6 +52,13 @@ export function createTrack(): Track {
 
   let lap = 1;
   let nextCheckpoint = 1;
+  let completedLaps = 0;
+  let progress: TrackProgress = {
+    lap,
+    nextCheckpoint: nextCheckpoint + 1,
+    completedLaps,
+    completedLap: false,
+  };
 
   return {
     group,
@@ -56,7 +66,20 @@ export function createTrack(): Track {
     startPosition,
     startHeading,
     confineToRoad: (position) => confineToRoad(position, samples),
+    resetProgress: () => {
+      lap = 1;
+      nextCheckpoint = 1;
+      completedLaps = 0;
+      progress = {
+        lap,
+        nextCheckpoint: nextCheckpoint + 1,
+        completedLaps,
+        completedLap: false,
+      };
+      return progress;
+    },
     updateProgress: (previousPosition, currentPosition) => {
+      let completedLap = false;
       const previousIndex = findNearestTrackPoint(previousPosition, samples).index;
       const currentIndex = findNearestTrackPoint(currentPosition, samples).index;
       const sampleDelta =
@@ -73,11 +96,21 @@ export function createTrack(): Track {
         samplesUntilCheckpoint > 0 &&
         samplesUntilCheckpoint <= sampleDelta
       ) {
-        if (nextCheckpoint === 0) lap += 1;
+        if (nextCheckpoint === 0) {
+          lap += 1;
+          completedLaps += 1;
+          completedLap = true;
+        }
         nextCheckpoint = (nextCheckpoint + 1) % CHECKPOINT_COUNT;
       }
 
-      return { lap, nextCheckpoint: nextCheckpoint + 1 };
+      progress = {
+        lap,
+        nextCheckpoint: nextCheckpoint + 1,
+        completedLaps,
+        completedLap,
+      };
+      return progress;
     },
   };
 }

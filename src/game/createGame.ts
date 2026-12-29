@@ -20,6 +20,9 @@ const CONTROL_KEYS = new Set([
 ]);
 const COUNTDOWN_SECONDS = 3;
 const GO_MESSAGE_SECONDS = 0.8;
+const RACE_LAPS = 3;
+
+type RaceState = "countdown" | "racing" | "finished";
 
 export function createGame(
   container: HTMLElement,
@@ -31,6 +34,11 @@ export function createGame(
   positionDisplay: HTMLElement,
   countdownDisplay: HTMLElement,
   gameStatusDisplay: HTMLElement,
+  resultsOverlay: HTMLElement,
+  resultTimeDisplay: HTMLElement,
+  bestLapDisplay: HTMLElement,
+  lapTimesDisplay: HTMLElement,
+  restartButton: HTMLButtonElement,
 ): GameInstance {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#b7e6ec");
@@ -94,11 +102,87 @@ export function createGame(
   resizeObserver.observe(container);
 
   let previousFrameTime = 0;
+  let raceState: RaceState = "countdown";
   let countdownRemaining = COUNTDOWN_SECONDS;
   let goMessageRemaining = 0;
-  let raceStarted = false;
   let raceElapsedSeconds = 0;
+  let lapStartedAt = 0;
+  let bestLapSeconds = Number.POSITIVE_INFINITY;
+  const lapTimes: number[] = [];
+  let progress = track.resetProgress();
   let animationFrame = 0;
+
+  const restartRace = () => {
+    pressedKeys.clear();
+    raceState = "countdown";
+    countdownRemaining = COUNTDOWN_SECONDS;
+    goMessageRemaining = 0;
+    raceElapsedSeconds = 0;
+    lapStartedAt = 0;
+    bestLapSeconds = Number.POSITIVE_INFINITY;
+    lapTimes.length = 0;
+    progress = track.resetProgress();
+    kart.root.position.copy(track.startPosition);
+    kart.root.rotation.y = track.startHeading;
+    drivingModel.stop();
+    for (const wheel of kart.wheels) wheel.rotation.x = 0;
+    camera.position
+      .copy(kart.root.position)
+      .add(
+        initialCameraOffset
+          .clone()
+          .applyAxisAngle(new THREE.Vector3(0, 1, 0), track.startHeading),
+      );
+    camera.lookAt(kart.root.position.x, 0.3, kart.root.position.z);
+    speedDisplay.textContent = "00";
+    driftMeter.setAttribute("aria-valuenow", "0");
+    meterFill.style.transform = "scaleX(0)";
+    driftStatus.textContent = "HOLD SPACE + TURN";
+    driftStatus.dataset.state = "idle";
+    progressDisplay.textContent = `LAP 1/${RACE_LAPS}  ·  CHECKPOINT 2/${track.checkpointCount}`;
+    raceTimeDisplay.textContent = formatRaceTime(0);
+    positionDisplay.textContent = "1ST / 1";
+    countdownDisplay.hidden = false;
+    countdownDisplay.dataset.state = "countdown";
+    countdownDisplay.textContent = COUNTDOWN_SECONDS.toString();
+    resultsOverlay.hidden = true;
+    gameStatusDisplay.textContent =
+      "Follow the loop and cross each checkpoint in order.";
+  };
+
+  const finishRace = () => {
+    raceState = "finished";
+    drivingModel.stop();
+    speedDisplay.textContent = "00";
+    driftMeter.setAttribute("aria-valuenow", "0");
+    meterFill.style.transform = "scaleX(0)";
+    driftStatus.textContent = "FINISHED";
+    driftStatus.dataset.state = "ready";
+    countdownDisplay.hidden = true;
+    gameStatusDisplay.textContent = "Race complete!";
+    resultTimeDisplay.textContent = formatRaceTime(raceElapsedSeconds);
+    bestLapDisplay.textContent = formatRaceTime(bestLapSeconds);
+    lapTimesDisplay.replaceChildren(
+      ...lapTimes.map((lapTime, index) => {
+        const row = document.createElement("li");
+        row.textContent = `Lap ${index + 1} — ${formatRaceTime(lapTime)}`;
+        return row;
+      }),
+    );
+    resultsOverlay.hidden = false;
+    restartButton.focus();
+  };
+
+  const onRestartButtonClick = () => restartRace();
+  const onRestartKeyDown = (event: KeyboardEvent) => {
+    if (
+      raceState === "finished" &&
+      (event.code === "KeyR" || event.code === "Enter")
+    ) {
+      event.preventDefault();
+      restartRace();
+    }
+  };
   const renderFrame = (time: number) => {
     animationFrame = window.requestAnimationFrame(renderFrame);
     const deltaTime =
@@ -107,18 +191,19 @@ export function createGame(
         : Math.min((time - previousFrameTime) / 1000, 0.05);
     previousFrameTime = time;
 
-    if (!raceStarted) {
+    if (raceState === "countdown") {
       countdownRemaining = Math.max(0, countdownRemaining - deltaTime);
       if (countdownRemaining === 0) {
-        raceStarted = true;
+        raceState = "racing";
         goMessageRemaining = GO_MESSAGE_SECONDS;
+        lapStartedAt = 0;
         countdownDisplay.textContent = "GO!";
         countdownDisplay.dataset.state = "go";
         gameStatusDisplay.textContent = "Race started — good luck!";
       } else {
         countdownDisplay.textContent = Math.ceil(countdownRemaining).toString();
       }
-    } else {
+    } else if (raceState === "racing") {
       raceElapsedSeconds += deltaTime;
       goMessageRemaining = Math.max(0, goMessageRemaining - deltaTime);
       if (goMessageRemaining === 0) {
@@ -127,7 +212,7 @@ export function createGame(
     }
 
     const steering =
-      raceStarted
+      raceState === "racing"
         ? Number(pressedKeys.has("ArrowRight") || pressedKeys.has("KeyD")) -
           Number(pressedKeys.has("ArrowLeft") || pressedKeys.has("KeyA"))
         : 0;
@@ -136,13 +221,13 @@ export function createGame(
     const driving = drivingModel.update(
       {
         throttle:
-          raceStarted &&
+          raceState === "racing" &&
           (pressedKeys.has("ArrowUp") || pressedKeys.has("KeyW")),
         brake:
-          raceStarted &&
+          raceState === "racing" &&
           (pressedKeys.has("ArrowDown") || pressedKeys.has("KeyS")),
         steering,
-        drift: raceStarted && pressedKeys.has("Space"),
+        drift: raceState === "racing" && pressedKeys.has("Space"),
         offRoad,
       },
       deltaTime,
@@ -155,7 +240,16 @@ export function createGame(
     kart.root.position.addScaledVector(forward, driving.forwardSpeed * deltaTime);
     kart.root.position.addScaledVector(right, driving.lateralSpeed * deltaTime);
     track.confineToRoad(kart.root.position);
-    const progress = track.updateProgress(previousPosition, kart.root.position);
+    if (raceState === "racing") {
+      progress = track.updateProgress(previousPosition, kart.root.position);
+      if (progress.completedLap) {
+        const lapTime = raceElapsedSeconds - lapStartedAt;
+        lapTimes.push(lapTime);
+        bestLapSeconds = Math.min(bestLapSeconds, lapTime);
+        lapStartedAt = raceElapsedSeconds;
+        if (progress.completedLaps >= RACE_LAPS) finishRace();
+      }
+    }
 
     const wheelRotation = (driving.speed * deltaTime) / 0.31;
     for (const wheel of kart.wheels) {
@@ -184,41 +278,56 @@ export function createGame(
       kart.root.position.z + cameraLookAhead.z,
     );
 
-    speedDisplay.textContent = Math.round(driving.speed * 3.6)
-      .toString()
-      .padStart(2, "0");
-    driftMeter.setAttribute(
-      "aria-valuenow",
-      Math.round(driving.driftCharge * 100).toString(),
-    );
-    meterFill.style.transform = `scaleX(${driving.driftCharge})`;
-    driftStatus.textContent = driving.boostActive
-      ? "BOOST!"
-      : driving.driftCharge >= 1
-        ? "RELEASE"
-        : driving.isDrifting
-          ? "DRIFT"
-          : "HOLD SPACE + TURN";
-    driftStatus.dataset.state = driving.boostActive
-      ? "boost"
-      : driving.driftCharge >= 1
-        ? "ready"
-        : driving.isDrifting
-          ? "drifting"
-          : "idle";
-    progressDisplay.textContent = `LAP ${progress.lap}  ·  CHECKPOINT ${progress.nextCheckpoint}/${track.checkpointCount}`;
+    if (raceState === "finished") {
+      speedDisplay.textContent = "00";
+      driftMeter.setAttribute("aria-valuenow", "0");
+      meterFill.style.transform = "scaleX(0)";
+      driftStatus.textContent = "FINISHED";
+      driftStatus.dataset.state = "ready";
+    } else {
+      speedDisplay.textContent = Math.round(driving.speed * 3.6)
+        .toString()
+        .padStart(2, "0");
+      driftMeter.setAttribute(
+        "aria-valuenow",
+        Math.round(driving.driftCharge * 100).toString(),
+      );
+      meterFill.style.transform = `scaleX(${driving.driftCharge})`;
+      driftStatus.textContent = driving.boostActive
+        ? "BOOST!"
+        : driving.driftCharge >= 1
+          ? "RELEASE"
+          : driving.isDrifting
+            ? "DRIFT"
+            : "HOLD SPACE + TURN";
+      driftStatus.dataset.state = driving.boostActive
+        ? "boost"
+        : driving.driftCharge >= 1
+          ? "ready"
+          : driving.isDrifting
+            ? "drifting"
+            : "idle";
+    }
+    progressDisplay.textContent =
+      raceState === "finished"
+        ? `LAP ${RACE_LAPS}/${RACE_LAPS}  ·  FINISHED`
+        : `LAP ${Math.min(progress.completedLaps + 1, RACE_LAPS)}/${RACE_LAPS}  ·  CHECKPOINT ${progress.nextCheckpoint}/${track.checkpointCount}`;
     raceTimeDisplay.textContent = formatRaceTime(raceElapsedSeconds);
     positionDisplay.textContent = "1ST / 1";
     renderer.render(scene, camera);
   };
+  window.addEventListener("keydown", onRestartKeyDown);
+  restartButton.addEventListener("click", onRestartButtonClick);
   renderFrame(performance.now());
 
   return {
     dispose: () => {
       window.cancelAnimationFrame(animationFrame);
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keydown", onRestartKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onWindowBlur);
+      restartButton.removeEventListener("click", onRestartButtonClick);
       resizeObserver.disconnect();
       drivingModel.stop();
       disposeScene(scene);

@@ -15,6 +15,16 @@ const countdownDisplay =
   document.querySelector<HTMLElement>("[data-countdown]");
 const gameStatusDisplay =
   document.querySelector<HTMLElement>(".game-status");
+const resultsOverlay =
+  document.querySelector<HTMLElement>("[data-results-overlay]");
+const resultTimeDisplay =
+  document.querySelector<HTMLElement>("[data-result-time]");
+const bestLapDisplay =
+  document.querySelector<HTMLElement>("[data-best-lap]");
+const lapTimesDisplay =
+  document.querySelector<HTMLOListElement>("[data-lap-times]");
+const restartButton =
+  document.querySelector<HTMLButtonElement>("[data-restart-race]");
 
 if (!gameRoot) {
   throw new Error('Game root element "#game-root" was not found.');
@@ -34,6 +44,15 @@ if (!raceTimeDisplay || !positionDisplay) {
 if (!countdownDisplay || !gameStatusDisplay) {
   throw new Error("The countdown or game status element was not found.");
 }
+if (
+  !resultsOverlay ||
+  !resultTimeDisplay ||
+  !bestLapDisplay ||
+  !lapTimesDisplay ||
+  !restartButton
+) {
+  throw new Error("The race results elements were not found.");
+}
 
 const game = createGame(
   gameRoot,
@@ -45,6 +64,11 @@ const game = createGame(
   positionDisplay,
   countdownDisplay,
   gameStatusDisplay,
+  resultsOverlay,
+  resultTimeDisplay,
+  bestLapDisplay,
+  lapTimesDisplay,
+  restartButton,
 );
 
 if (import.meta.hot) {

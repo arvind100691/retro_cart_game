@@ -65,11 +65,37 @@
             role="status"
             aria-live="assertive"
           >3</div>
+          <section
+            class="results-overlay"
+            data-results-overlay
+            aria-labelledby="results-title"
+            aria-modal="true"
+            role="dialog"
+            hidden
+          >
+            <p class="results-eyebrow">Race complete</p>
+            <h2 id="results-title">Nice driving!</h2>
+            <div class="results-summary">
+              <span>
+                <span>Total time</span>
+                <strong data-result-time>00:00.00</strong>
+              </span>
+              <span>
+                <span>Best lap</span>
+                <strong data-best-lap>00:00.00</strong>
+              </span>
+            </div>
+            <ol class="lap-results" data-lap-times></ol>
+            <button class="restart-button" data-restart-race type="button">
+              Race again
+            </button>
+            <p class="restart-hint">or press R / Enter</p>
+          </section>
         </div>
       </section>
       <footer class="game-footer">
         <span>Accelerate, brake, reverse, and steer around the course.</span>
-        <span>Release Space when charged to boost</span>
+        <span>Release Space when charged to boost · R to race again after finish</span>
       </footer>
     </main>
     <script type="module" src="/src/main.ts"></script>

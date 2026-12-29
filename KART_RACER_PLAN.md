@@ -34,7 +34,7 @@ Build a single-player, 3D arcade racer with one original kart and one original t
 - Display a countdown, lap count, race timer, and current position.
 - **Done when:** a complete race can be started and understood without developer tools.
 
-## 6. Add race flow
+## 6. Add race flow — complete
 
 - Implement start, countdown, racing, finish, and restart states.
 - Track lap times and show a results screen.
