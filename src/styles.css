@@ -138,9 +138,9 @@ h1 {
   left: 18px;
   width: clamp(120px, 19%, 190px);
   padding: 9px;
-  border: 1px solid rgb(255 255 255 / 55%);
+  border: 0;
   border-radius: 12px;
-  background: rgb(35 52 43 / 84%);
+  background: rgb(35 52 43 / 48%);
   color: #fffdf1;
   pointer-events: none;
 }
@@ -172,7 +172,7 @@ h1 {
   aspect-ratio: 1;
   overflow: visible;
   border-radius: 7px;
-  background: #7fb46a;
+  background: transparent;
 }
 
 .minimap-track-line {
