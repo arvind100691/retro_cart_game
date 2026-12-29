@@ -74,7 +74,9 @@ Build a single-player, 3D arcade racer with one original kart and one original t
 - The production build and local preview have been verified in Chromium and
   Microsoft Edge. Added a GitHub Actions workflow for GitHub Pages, including
   automatic project-site base paths and deployment instructions. Push the
-  repository to GitHub and enable Pages with GitHub Actions to publish.
+  repository to GitHub and enable Pages with GitHub Actions to publish. The
+  project is now pushed to its public GitHub repository; the first workflow
+  run started before Pages was enabled and must be rerun to verify deployment.
 - **Done when:** players can open a public link and play.
 
 ## First playable milestone
