@@ -201,6 +201,27 @@ h1 {
   fill: #23342b;
 }
 
+.minimap-opponent {
+  stroke: #fffdf1;
+  stroke-width: 0.8;
+  filter: drop-shadow(0 1px 1px rgb(20 30 23 / 70%));
+  transition:
+    cx 80ms linear,
+    cy 80ms linear;
+}
+
+.minimap-opponent-1 {
+  fill: #4b8fc1;
+}
+
+.minimap-opponent-2 {
+  fill: #72a84a;
+}
+
+.minimap-opponent-3 {
+  fill: #9b69b0;
+}
+
 .minimap-player {
   fill: #ff714e;
   stroke: #fffdf1;

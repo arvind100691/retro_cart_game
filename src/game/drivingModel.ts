@@ -18,6 +18,7 @@ export interface DrivingFrame {
 
 export interface DrivingModel {
   update: (input: DrivingInput, deltaTime: number) => DrivingFrame;
+  applyCollision: () => void;
   stop: () => void;
 }
 
@@ -54,6 +55,13 @@ export function createDrivingModel(): DrivingModel {
 
   return {
     stop,
+    applyCollision: () => {
+      forwardSpeed *= -0.3;
+      lateralSpeed *= 0.35;
+      driftCharge = 0;
+      boostRemaining = 0;
+      driftWasHeld = false;
+    },
     update: (input, deltaTime) => {
       const dt = Math.max(0, Math.min(deltaTime, 0.05));
       const drifting =

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createKart } from "./createKart";
 import { createDrivingModel } from "./drivingModel";
+import { resolvePlayerCollisions } from "./kartCollision";
 import { createOpponents } from "./createOpponents";
 import { createTrack } from "./createTrack";
 
@@ -42,6 +43,7 @@ export function createGame(
   restartButton: HTMLButtonElement,
   minimapTrack: SVGPathElement,
   minimapStartFinish: SVGGElement,
+  minimapOpponents: SVGGElement,
   minimapPlayer: SVGCircleElement,
 ): GameInstance {
   const scene = new THREE.Scene();
@@ -78,6 +80,17 @@ export function createGame(
   kart.root.rotation.y = track.startHeading;
   scene.add(kart.root);
   const opponents = createOpponents(track, scene);
+  const opponentMarkers = opponents.racers.map((_, index) => {
+    const marker = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "circle",
+    );
+    marker.classList.add("minimap-opponent", `minimap-opponent-${index + 1}`);
+    marker.setAttribute("r", "2.2");
+    marker.setAttribute("aria-label", `Opponent ${index + 1}`);
+    minimapOpponents.append(marker);
+    return marker;
+  });
   const drivingModel = createDrivingModel();
   const initialCameraOffset = new THREE.Vector3(0, 7.5, 11)
     .applyAxisAngle(new THREE.Vector3(0, 1, 0), kart.root.rotation.y);
@@ -89,6 +102,7 @@ export function createGame(
   }
 
   const pressedKeys = new Set<string>();
+  const collidingOpponents = new Set<THREE.Group>();
   const onKeyDown = (event: KeyboardEvent) => {
     if (CONTROL_KEYS.has(event.code)) {
       event.preventDefault();
@@ -134,6 +148,7 @@ export function createGame(
     lapTimes.length = 0;
     progress = track.resetProgress();
     opponents.reset();
+    collidingOpponents.clear();
     kart.root.position.copy(track.startPosition);
     kart.root.rotation.y = track.startHeading;
     drivingModel.stop();
@@ -253,6 +268,21 @@ export function createGame(
     kart.root.position.addScaledVector(right, driving.lateralSpeed * deltaTime);
     track.confineToRoad(kart.root.position);
     if (raceState === "racing") {
+      opponents.update(deltaTime, true);
+    }
+    const activeCollisions = resolvePlayerCollisions(
+      kart.root,
+      opponents.racers.map((opponent) => opponent.kart.root),
+    );
+    if ([...activeCollisions].some((opponent) => !collidingOpponents.has(opponent))) {
+      drivingModel.applyCollision();
+    }
+    collidingOpponents.clear();
+    for (const opponent of activeCollisions) {
+      collidingOpponents.add(opponent);
+    }
+    track.confineToRoad(kart.root.position);
+    if (raceState === "racing") {
       progress = track.updateProgress(previousPosition, kart.root.position);
       if (progress.completedLap) {
         const lapTime = raceElapsedSeconds - lapStartedAt;
@@ -261,7 +291,6 @@ export function createGame(
         lapStartedAt = raceElapsedSeconds;
         if (progress.completedLaps >= RACE_LAPS) finishRace();
       }
-      opponents.update(deltaTime, raceState === "racing");
     }
 
     const wheelRotation = (driving.speed * deltaTime) / 0.31;
@@ -337,6 +366,11 @@ export function createGame(
     const mapPosition = track.getMinimapPosition(kart.root.position);
     minimapPlayer.setAttribute("cx", mapPosition.x.toFixed(2));
     minimapPlayer.setAttribute("cy", mapPosition.y.toFixed(2));
+    opponents.racers.forEach((opponent, index) => {
+      const opponentPosition = track.getMinimapPosition(opponent.kart.root.position);
+      opponentMarkers[index].setAttribute("cx", opponentPosition.x.toFixed(2));
+      opponentMarkers[index].setAttribute("cy", opponentPosition.y.toFixed(2));
+    });
     renderer.render(scene, camera);
   };
   window.addEventListener("keydown", onRestartKeyDown);

@@ -31,6 +31,7 @@ src/
     createKart.ts      Placeholder kart geometry
     createTrack.ts     Loop geometry, boundaries, and lap progress
     createOpponents.ts Track-following AI racers and recovery
+    kartCollision.ts   Player-to-opponent collision and knockback
     drivingModel.ts    Arcade acceleration, steering, drift, and boost
   main.ts           Browser entry point
   styles.css        Page and game viewport styling
@@ -38,4 +39,6 @@ index.html          App shell
 ```
 
 The race includes three AI opponents with different cruising speeds, lane
-changes when approaching traffic, and a live position ranking.
+changes when approaching traffic, a live position ranking, and player-to-AI
+kart collisions with knockback. The minimap tracks each opponent with a color
+that matches its kart.
