@@ -46,6 +46,8 @@ export function createTrack(): Track {
   const samples = createTrackSamples(course);
 
   addGround(group);
+  addPond(group);
+  addGravelShoulders(group, course);
   addRoad(group, course);
   addCurbs(group, course);
   addCenterMarkers(group, course);
@@ -189,12 +191,185 @@ function createTrackSamples(curve: THREE.Curve<THREE.Vector3>): TrackSample[] {
 function addGround(group: THREE.Group): void {
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(70, 70),
-    new THREE.MeshStandardMaterial({ color: "#7fb46a", roughness: 1 }),
+    new THREE.MeshStandardMaterial({
+      color: "#ffffff",
+      map: createSurfaceTexture("#7fb46a", "#75a85f", "#91bf74", "grass"),
+      roughness: 1,
+    }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.08;
   ground.receiveShadow = true;
   group.add(ground);
+}
+
+function addPond(group: THREE.Group): void {
+  const shore = new THREE.Mesh(
+    new THREE.CircleGeometry(6.45, 64),
+    new THREE.MeshStandardMaterial({
+      color: "#d7c890",
+      roughness: 1,
+      side: THREE.DoubleSide,
+    }),
+  );
+  shore.rotation.x = -Math.PI / 2;
+  shore.position.set(0, -0.045, 0);
+  shore.receiveShadow = true;
+  group.add(shore);
+
+  const water = new THREE.Mesh(
+    new THREE.CircleGeometry(5.85, 64),
+    new THREE.MeshStandardMaterial({
+      color: "#69b8c0",
+      map: createSurfaceTexture("#74c4c6", "#5aa6b2", "#98d2cc", "water"),
+      roughness: 0.28,
+      metalness: 0.08,
+      side: THREE.DoubleSide,
+    }),
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, -0.025, 0);
+  group.add(water);
+
+  const rippleMaterial = new THREE.MeshBasicMaterial({
+    color: "#b1e0d8",
+    transparent: true,
+    opacity: 0.58,
+  });
+  for (const [x, z, size] of [
+    [-1.4, -0.7, 0.75],
+    [1.1, 1.15, 0.48],
+    [0.2, -2.05, 0.36],
+  ]) {
+    const ripple = new THREE.Mesh(
+      new THREE.TorusGeometry(size, 0.035, 4, 28),
+      rippleMaterial,
+    );
+    ripple.rotation.x = Math.PI / 2;
+    ripple.position.set(x, -0.006, z);
+    group.add(ripple);
+  }
+}
+
+function addGravelShoulders(
+  group: THREE.Group,
+  curve: THREE.Curve<THREE.Vector3>,
+): void {
+  for (const side of [-1, 1] as const) {
+    const shoulder = createGravelShoulder(curve, side);
+    shoulder.receiveShadow = true;
+    group.add(shoulder);
+  }
+}
+
+function createGravelShoulder(
+  curve: THREE.Curve<THREE.Vector3>,
+  side: -1 | 1,
+): THREE.Mesh {
+  const innerOffset = TRACK_HALF_WIDTH + CURB_WIDTH + 0.04;
+  const outerOffset = innerOffset + 1.45;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let index = 0; index <= SAMPLE_COUNT; index += 1) {
+    const t = index / SAMPLE_COUNT;
+    const center = curve.getPointAt(t);
+    const tangent = curve.getTangentAt(t).normalize();
+    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+    const inner = center
+      .clone()
+      .addScaledVector(normal, side * innerOffset);
+    const outer = center
+      .clone()
+      .addScaledVector(normal, side * outerOffset);
+
+    positions.push(inner.x, -0.025, inner.z, outer.x, -0.025, outer.z);
+    const u = (index / SAMPLE_COUNT) * 24;
+    uvs.push(u, 0, u, 1);
+
+    if (index < SAMPLE_COUNT) {
+      const vertex = index * 2;
+      indices.push(vertex, vertex + 1, vertex + 2, vertex + 1, vertex + 3, vertex + 2);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  return new THREE.Mesh(
+    geometry,
+    new THREE.MeshStandardMaterial({
+      color: "#ffffff",
+      map: createSurfaceTexture("#aaa79c", "#898a83", "#c2bcae", "gravel"),
+      roughness: 1,
+      side: THREE.DoubleSide,
+    }),
+  );
+}
+
+function createSurfaceTexture(
+  baseColor: string,
+  detailColor: string,
+  highlightColor: string,
+  type: "grass" | "gravel" | "water",
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error(`Could not create the ${type} surface texture.`);
+  }
+
+  context.fillStyle = baseColor;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  let seed = type === "grass" ? 11 : type === "gravel" ? 23 : 37;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const detailCount = type === "water" ? 170 : 420;
+
+  for (let index = 0; index < detailCount; index += 1) {
+    const x = random() * canvas.width;
+    const y = random() * canvas.height;
+    context.fillStyle = random() > 0.52 ? detailColor : highlightColor;
+
+    if (type === "grass") {
+      context.globalAlpha = 0.42 + random() * 0.38;
+      context.fillRect(x, y, 1.2, 3 + random() * 3);
+    } else {
+      context.globalAlpha = type === "water" ? 0.25 : 0.65;
+      context.beginPath();
+      context.ellipse(
+        x,
+        y,
+        type === "gravel" ? 1 + random() * 2 : 2 + random() * 4,
+        type === "gravel" ? 0.7 + random() * 1.2 : 0.4 + random() * 0.8,
+        random() * Math.PI,
+        0,
+        Math.PI * 2,
+      );
+      context.fill();
+    }
+  }
+  context.globalAlpha = 1;
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  if (type === "grass") texture.repeat.set(10, 10);
+  if (type === "water") texture.repeat.set(3, 3);
+  return texture;
 }
 
 function addRoad(

@@ -41,4 +41,5 @@ index.html          App shell
 The race includes three AI opponents with different cruising speeds, lane
 changes when approaching traffic, a live position ranking, and player-to-AI
 kart collisions with knockback. The minimap tracks each opponent with a color
-that matches its kart.
+that matches its kart. The course is surrounded by textured grass and gravel
+shoulders, with a small shoreline and pond inside the loop.
