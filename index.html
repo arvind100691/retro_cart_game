@@ -23,9 +23,7 @@
             <strong data-speed-value aria-live="off">00</strong>
             <span class="speedometer-unit">km/h</span>
           </div>
-          <div class="progress-panel" aria-label="Track progress">
-            <span class="progress-label">Race progress</span>
-            <strong data-progress-value aria-live="polite">LAP 1 · CHECKPOINT 2/4</strong>
+          <div class="race-panel" aria-label="Race time and position">
             <div class="race-metrics">
               <span class="race-time" aria-label="Race time">
                 <span>TIME</span>
@@ -36,6 +34,28 @@
                 <strong data-race-position>1ST / 1</strong>
               </span>
             </div>
+          </div>
+          <div class="minimap-panel" aria-label="Track map and race progress">
+            <div class="minimap-heading">
+              <span>TRACK MAP</span>
+              <strong data-progress-value aria-live="polite">LAP 1/3 · CP 2/4</strong>
+            </div>
+            <svg
+              class="minimap"
+              data-minimap
+              viewBox="0 0 100 100"
+              role="img"
+              aria-label="Fixed overhead track line showing the kart's moving position"
+            >
+              <path class="minimap-track-line" data-minimap-track></path>
+              <circle
+                class="minimap-player"
+                data-minimap-player
+                cx="50"
+                cy="50"
+                r="3"
+              ></circle>
+            </svg>
           </div>
           <div class="drift-panel" aria-label="Drift boost meter">
             <div class="drift-panel-heading">

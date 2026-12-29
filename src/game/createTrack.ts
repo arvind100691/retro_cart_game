@@ -5,6 +5,7 @@ const DRIVEABLE_HALF_WIDTH = TRACK_HALF_WIDTH - 0.65;
 const CURB_WIDTH = 0.48;
 const SAMPLE_COUNT = 256;
 const CHECKPOINT_COUNT = 4;
+const MAP_BOUNDS = 19;
 
 export interface TrackProgress {
   lap: number;
@@ -16,8 +17,10 @@ export interface TrackProgress {
 export interface Track {
   group: THREE.Group;
   checkpointCount: number;
+  minimapPath: string;
   startPosition: THREE.Vector3;
   startHeading: number;
+  getMinimapPosition: (position: THREE.Vector3) => THREE.Vector2;
   confineToRoad: (position: THREE.Vector3) => boolean;
   resetProgress: () => TrackProgress;
   updateProgress: (
@@ -40,7 +43,6 @@ export function createTrack(): Track {
   addRoad(group, course);
   addCurbs(group, course);
   addCenterMarkers(group, course);
-  addCheckpointGates(group, course);
 
   const start = course.getPointAt(0);
   const startTangent = course.getTangentAt(0).normalize();
@@ -63,8 +65,10 @@ export function createTrack(): Track {
   return {
     group,
     checkpointCount: CHECKPOINT_COUNT,
+    minimapPath: createMinimapPath(samples),
     startPosition,
     startHeading,
+    getMinimapPosition: (position) => mapPosition(position),
     confineToRoad: (position) => confineToRoad(position, samples),
     resetProgress: () => {
       lap = 1;
@@ -113,6 +117,24 @@ export function createTrack(): Track {
       return progress;
     },
   };
+}
+
+function createMinimapPath(samples: TrackSample[]): string {
+  return samples
+    .map((sample, index) => {
+      const point = mapPosition(sample.position);
+      return `${index === 0 ? "M" : "L"} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`;
+    })
+    .join(" ")
+    .concat(" Z");
+}
+
+function mapPosition(position: THREE.Vector3): THREE.Vector2 {
+  const mapRange = MAP_BOUNDS * 2;
+  return new THREE.Vector2(
+    ((position.x + MAP_BOUNDS) / mapRange) * 100,
+    ((position.z + MAP_BOUNDS) / mapRange) * 100,
+  );
 }
 
 function createCourseCurve(): THREE.CatmullRomCurve3 {
@@ -302,54 +324,6 @@ function addCenterMarkers(
     marker.position.set(point.x, 0.019, point.z);
     marker.rotation.y = Math.atan2(-tangent.x, -tangent.z);
     group.add(marker);
-  }
-}
-
-function addCheckpointGates(
-  group: THREE.Group,
-  curve: THREE.Curve<THREE.Vector3>,
-): void {
-  const postMaterial = new THREE.MeshStandardMaterial({
-    color: "#f6c64a",
-    roughness: 0.6,
-    emissive: "#61420a",
-    emissiveIntensity: 0.18,
-  });
-  const beamMaterial = new THREE.MeshStandardMaterial({
-    color: "#ed684c",
-    roughness: 0.6,
-    emissive: "#5c1f12",
-    emissiveIntensity: 0.15,
-  });
-  const gateWidth = TRACK_HALF_WIDTH * 2 - 0.25;
-  const beamLength = gateWidth + 0.7;
-
-  for (let index = 0; index < CHECKPOINT_COUNT; index += 1) {
-    const point = curve.getPointAt(index / CHECKPOINT_COUNT);
-    const tangent = curve.getTangentAt(index / CHECKPOINT_COUNT).normalize();
-    const gate = new THREE.Group();
-    gate.position.set(point.x, 0, point.z);
-    gate.rotation.y = Math.atan2(-tangent.x, -tangent.z);
-
-    for (const side of [-1, 1]) {
-      const post = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 2.4, 0.32),
-        postMaterial,
-      );
-      post.position.set(side * (gateWidth / 2), 1.2, 0);
-      post.castShadow = true;
-      gate.add(post);
-    }
-
-    const beam = new THREE.Mesh(
-      new THREE.BoxGeometry(beamLength, 0.24, 0.3),
-      beamMaterial,
-    );
-    beam.position.y = 2.4;
-    beam.castShadow = true;
-    gate.add(beam);
-
-    group.add(gate);
   }
 }
 

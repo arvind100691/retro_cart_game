@@ -25,6 +25,12 @@ const lapTimesDisplay =
   document.querySelector<HTMLOListElement>("[data-lap-times]");
 const restartButton =
   document.querySelector<HTMLButtonElement>("[data-restart-race]");
+const minimapTrack = document.querySelector<SVGPathElement>(
+  "[data-minimap-track]",
+);
+const minimapPlayer = document.querySelector<SVGCircleElement>(
+  "[data-minimap-player]",
+);
 
 if (!gameRoot) {
   throw new Error('Game root element "#game-root" was not found.');
@@ -53,6 +59,9 @@ if (
 ) {
   throw new Error("The race results elements were not found.");
 }
+if (!minimapTrack || !minimapPlayer) {
+  throw new Error("The minimap elements were not found.");
+}
 
 const game = createGame(
   gameRoot,
@@ -69,6 +78,8 @@ const game = createGame(
   bestLapDisplay,
   lapTimesDisplay,
   restartButton,
+  minimapTrack,
+  minimapPlayer,
 );
 
 if (import.meta.hot) {

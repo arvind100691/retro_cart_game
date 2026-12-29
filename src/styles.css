@@ -115,13 +115,12 @@ h1 {
   letter-spacing: -0.06em;
 }
 
-.progress-panel {
+.race-panel {
   position: absolute;
   z-index: 1;
   top: 18px;
   left: 50%;
   display: grid;
-  gap: 5px;
   padding: 10px 14px;
   border: 1px solid rgb(255 255 255 / 55%);
   border-radius: 12px;
@@ -130,6 +129,68 @@ h1 {
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+.minimap-panel {
+  position: absolute;
+  z-index: 1;
+  bottom: 18px;
+  left: 18px;
+  width: clamp(120px, 19%, 190px);
+  padding: 9px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 12px;
+  background: rgb(35 52 43 / 84%);
+  color: #fffdf1;
+  pointer-events: none;
+}
+
+.minimap-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.minimap-heading > span {
+  color: #d7e5d7;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.minimap-heading strong {
+  color: #f6c64a;
+  font-size: 0.56rem;
+  white-space: nowrap;
+}
+
+.minimap {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: visible;
+  border-radius: 7px;
+  background: #7fb46a;
+}
+
+.minimap-track-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: #f5edcf;
+  stroke-width: 2;
+}
+
+.minimap-player {
+  fill: #ff714e;
+  stroke: #fffdf1;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 1px 1px rgb(20 30 23 / 70%));
+  transition:
+    cx 80ms linear,
+    cy 80ms linear;
 }
 
 .race-metrics {
@@ -294,21 +355,6 @@ h1 {
   font-size: 2.6rem;
 }
 
-.progress-label {
-  color: #d7e5d7;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.progress-panel strong {
-  color: #f6c64a;
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-
 .drift-panel {
   position: absolute;
   z-index: 1;
@@ -452,9 +498,22 @@ kbd {
     padding: 9px;
   }
 
-  .progress-panel {
-    top: 68px;
+  .race-panel {
+    top: 10px;
     padding: 8px 11px;
+  }
+
+  .minimap-panel {
+    bottom: 10px;
+    left: 10px;
+    width: clamp(112px, 29%, 160px);
+    padding: 7px;
+  }
+
+  .minimap-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
   }
 
   .race-metrics {
