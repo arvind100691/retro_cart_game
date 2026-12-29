@@ -143,32 +143,107 @@ function addCurbs(
   group: THREE.Group,
   curve: THREE.Curve<THREE.Vector3>,
 ): void {
-  const curbMaterials = [
-    new THREE.MeshStandardMaterial({ color: "#ed684c", roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: "#f5edcf", roughness: 1 }),
-  ];
-  const curbSegments = 96;
-
-  for (let side = -1; side <= 1; side += 2) {
-    for (let index = 0; index < curbSegments; index += 1) {
-      const startT = index / curbSegments;
-      const endT = (index + 1) / curbSegments;
-      const centerT = (startT + endT) / 2;
-      const tangent = curve.getTangentAt(centerT).normalize();
-      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
-      const center = curve.getPointAt(centerT);
-      center.addScaledVector(normal, side * (TRACK_HALF_WIDTH + CURB_WIDTH / 2));
-      const length = curve.getPointAt(startT).distanceTo(curve.getPointAt(endT));
-      const curb = new THREE.Mesh(
-        new THREE.BoxGeometry(length + 0.04, 0.12, CURB_WIDTH),
-        curbMaterials[index % curbMaterials.length],
-      );
-      curb.position.set(center.x, 0.065, center.z);
-      curb.rotation.y = Math.atan2(-tangent.z, tangent.x);
-      curb.receiveShadow = true;
-      group.add(curb);
-    }
+  const sides: Array<-1 | 1> = [-1, 1];
+  for (const side of sides) {
+    group.add(createCurbBand(curve, side));
   }
+}
+
+function createCurbBand(
+  curve: THREE.Curve<THREE.Vector3>,
+  side: -1 | 1,
+): THREE.Mesh {
+  const stripeMaterials = [
+    new THREE.MeshStandardMaterial({
+      color: "#ed684c",
+      roughness: 1,
+      side: THREE.DoubleSide,
+    }),
+    new THREE.MeshStandardMaterial({
+      color: "#f5edcf",
+      roughness: 1,
+      side: THREE.DoubleSide,
+    }),
+  ];
+  const positions: number[] = [];
+  const indicesByMaterial: [number[], number[]] = [[], []];
+  const curbTop = 0.12;
+  const curbBase = 0.012;
+
+  for (let index = 0; index < SAMPLE_COUNT; index += 1) {
+    const startT = index / SAMPLE_COUNT;
+    const endT = (index + 1) / SAMPLE_COUNT;
+    const startCenter = curve.getPointAt(startT);
+    const endCenter = curve.getPointAt(endT);
+    const startTangent = curve.getTangentAt(startT).normalize();
+    const endTangent = curve.getTangentAt(endT).normalize();
+    const startNormal = new THREE.Vector3(
+      -startTangent.z,
+      0,
+      startTangent.x,
+    );
+    const endNormal = new THREE.Vector3(-endTangent.z, 0, endTangent.x);
+
+    const startInner = startCenter
+      .clone()
+      .addScaledVector(startNormal, side * TRACK_HALF_WIDTH);
+    const startOuter = startCenter
+      .clone()
+      .addScaledVector(startNormal, side * (TRACK_HALF_WIDTH + CURB_WIDTH));
+    const endInner = endCenter
+      .clone()
+      .addScaledVector(endNormal, side * TRACK_HALF_WIDTH);
+    const endOuter = endCenter
+      .clone()
+      .addScaledVector(endNormal, side * (TRACK_HALF_WIDTH + CURB_WIDTH));
+
+    const baseVertex = positions.length / 3;
+    positions.push(
+      startInner.x, curbTop, startInner.z,
+      startOuter.x, curbTop, startOuter.z,
+      endInner.x, curbTop, endInner.z,
+      endOuter.x, curbTop, endOuter.z,
+      startOuter.x, curbTop, startOuter.z,
+      startOuter.x, curbBase, startOuter.z,
+      endOuter.x, curbTop, endOuter.z,
+      endOuter.x, curbBase, endOuter.z,
+    );
+
+    const indices = indicesByMaterial[Math.floor(index / 3) % 2];
+    indices.push(
+      baseVertex,
+      baseVertex + 2,
+      baseVertex + 1,
+      baseVertex + 1,
+      baseVertex + 2,
+      baseVertex + 3,
+      baseVertex + 4,
+      baseVertex + 5,
+      baseVertex + 6,
+      baseVertex + 5,
+      baseVertex + 7,
+      baseVertex + 6,
+    );
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  const indices = [...indicesByMaterial[0], ...indicesByMaterial[1]];
+  geometry.setIndex(indices);
+  geometry.addGroup(0, indicesByMaterial[0].length, 0);
+  geometry.addGroup(
+    indicesByMaterial[0].length,
+    indicesByMaterial[1].length,
+    1,
+  );
+  geometry.computeVertexNormals();
+
+  const curb = new THREE.Mesh(geometry, stripeMaterials);
+  curb.receiveShadow = true;
+  return curb;
 }
 
 function addCenterMarkers(
