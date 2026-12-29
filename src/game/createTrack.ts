@@ -294,7 +294,6 @@ function addCheckpointGates(
   for (let index = 0; index < CHECKPOINT_COUNT; index += 1) {
     const point = curve.getPointAt(index / CHECKPOINT_COUNT);
     const tangent = curve.getTangentAt(index / CHECKPOINT_COUNT).normalize();
-    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
     const gate = new THREE.Group();
     gate.position.set(point.x, 0, point.z);
     gate.rotation.y = Math.atan2(-tangent.x, -tangent.z);
@@ -317,17 +316,7 @@ function addCheckpointGates(
     beam.castShadow = true;
     gate.add(beam);
 
-    const marker = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.02, gateWidth),
-      new THREE.MeshStandardMaterial({ color: "#f6c64a", roughness: 0.8 }),
-    );
-    marker.position.set(
-      point.x + normal.x * 0.01,
-      0.024,
-      point.z + normal.z * 0.01,
-    );
-    marker.rotation.y = Math.atan2(-tangent.x, -tangent.z);
-    group.add(gate, marker);
+    group.add(gate);
   }
 }
 
