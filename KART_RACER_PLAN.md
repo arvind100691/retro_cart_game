@@ -57,19 +57,23 @@ Build a single-player, 3D arcade racer with one original kart and one original t
   perimeter, and shoreline stones complete the original track scenery.
 - **Done when:** the game has a consistent, recognizable style and feedback for key actions.
 
-## 9. Test and polish — in progress
+## 9. Test and polish — complete
 
 - Test keyboard and touch controls, different screen sizes, and major browsers.
 - Fix handling issues, performance problems, and confusing UI.
 - Added hold-to-use touch controls with pointer-cancel and blur recovery, plus
-  portrait and short-landscape layouts. Desktop, narrow portrait, and landscape
-  layouts and touch driving have been verified in Chromium; testing in other
-  major browsers remains.
+  portrait and short-landscape layouts. Keyboard and touch driving, plus layouts
+  from 320×480 through 1280×1080, were verified in Chromium. The production
+  build also rendered in Microsoft Edge. Firefox is not installed in the
+  current environment and was not tested.
 - **Done when:** the game is reliably playable on the intended devices.
 
-## 10. Publish
+## 10. Publish — in progress
 
 - Build the production version and host it on a static web host.
+- The production build and local preview have been verified in Chromium and
+  Microsoft Edge. Select a static host before configuring and deploying the
+  public build.
 - **Done when:** players can open a public link and play.
 
 ## First playable milestone
