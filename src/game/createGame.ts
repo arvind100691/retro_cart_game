@@ -3,6 +3,7 @@ import { createKart } from "./createKart";
 import { createDrivingModel } from "./drivingModel";
 import { resolvePlayerCollisions } from "./kartCollision";
 import { createOpponents } from "./createOpponents";
+import { createRaceAudio, type RaceAudio } from "./raceAudio";
 import { createTrack } from "./createTrack";
 
 export interface GameInstance {
@@ -49,6 +50,11 @@ export function createGame(
 ): GameInstance {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#b7e6ec");
+  let raceAudio: RaceAudio | undefined;
+  const enableRaceAudio = (): Promise<void> => {
+    raceAudio ??= createRaceAudio();
+    return raceAudio.unlock();
+  };
 
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
   camera.lookAt(0, 0, 0);
@@ -104,7 +110,13 @@ export function createGame(
 
   const pressedKeys = new Set<string>();
   const collidingOpponents = new Set<THREE.Group>();
+  let wasDrifting = false;
+  let wasBoosting = false;
+  let lastCountdownValue = COUNTDOWN_SECONDS + 1;
   const onKeyDown = (event: KeyboardEvent) => {
+    void enableRaceAudio().catch((error: unknown) => {
+      console.error("Unable to enable race audio.", error);
+    });
     if (CONTROL_KEYS.has(event.code)) {
       event.preventDefault();
       pressedKeys.add(event.code);
@@ -139,6 +151,9 @@ export function createGame(
   let animationFrame = 0;
 
   const restartRace = () => {
+    void enableRaceAudio().catch((error: unknown) => {
+      console.error("Unable to enable race audio.", error);
+    });
     pressedKeys.clear();
     raceState = "countdown";
     countdownRemaining = COUNTDOWN_SECONDS;
@@ -150,6 +165,9 @@ export function createGame(
     progress = track.resetProgress();
     opponents.reset();
     collidingOpponents.clear();
+    wasDrifting = false;
+    wasBoosting = false;
+    lastCountdownValue = COUNTDOWN_SECONDS + 1;
     kart.root.position.copy(track.startPosition);
     kart.root.rotation.y = track.startHeading;
     drivingModel.stop();
@@ -181,6 +199,7 @@ export function createGame(
 
   const finishRace = () => {
     raceState = "finished";
+    raceAudio?.playFinish();
     drivingModel.stop();
     speedDisplay.textContent = "00";
     driftMeter.setAttribute("aria-valuenow", "0");
@@ -222,8 +241,14 @@ export function createGame(
 
     if (raceState === "countdown") {
       countdownRemaining = Math.max(0, countdownRemaining - deltaTime);
+      const countdownValue = Math.ceil(countdownRemaining);
+      if (countdownValue > 0 && countdownValue < lastCountdownValue) {
+        raceAudio?.playCountdown(false);
+        lastCountdownValue = countdownValue;
+      }
       if (countdownRemaining === 0) {
         raceState = "racing";
+        raceAudio?.playCountdown(true);
         goMessageRemaining = GO_MESSAGE_SECONDS;
         lapStartedAt = 0;
         countdownDisplay.textContent = "GO!";
@@ -263,6 +288,15 @@ export function createGame(
         surface: roadSurface,
       },
       deltaTime,
+    );
+    if (driving.isDrifting && !wasDrifting) raceAudio?.playDrift();
+    if (driving.boostActive && !wasBoosting) raceAudio?.playBoost();
+    wasDrifting = driving.isDrifting;
+    wasBoosting = driving.boostActive;
+    raceAudio?.updateEngine(
+      driving.speed,
+      pressedKeys.has("ArrowUp") || pressedKeys.has("KeyW"),
+      raceState === "racing",
     );
 
     kart.root.rotation.y += driving.headingDelta;
@@ -392,6 +426,7 @@ export function createGame(
       restartButton.removeEventListener("click", onRestartButtonClick);
       resizeObserver.disconnect();
       drivingModel.stop();
+      raceAudio?.dispose();
       disposeScene(scene);
       renderer.dispose();
       renderer.domElement.remove();

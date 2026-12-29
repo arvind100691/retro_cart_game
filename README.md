@@ -28,11 +28,12 @@ npm run build
 src/
   game/
     createGame.ts      Scene, camera, HUD, and race lifecycle
-    createKart.ts      Placeholder kart geometry
+    createKart.ts      Original low-poly kart and driver geometry
     createTrack.ts     Loop geometry, boundaries, and lap progress
     createOpponents.ts Track-following AI racers and recovery
     kartCollision.ts   Player-to-opponent collision and knockback
     drivingModel.ts    Arcade acceleration, steering, drift, and boost
+    raceAudio.ts       Synthesized engine and race-event sounds
   main.ts           Browser entry point
   styles.css        Page and game viewport styling
 index.html          App shell
@@ -45,3 +46,7 @@ that matches its kart. The course is surrounded by textured grass and gravel
 shoulders, with a small shoreline and pond inside the loop.
 The drivable surface also alternates between asphalt, gravel, grass, and water,
 with smaller optional patches; each surface changes top speed and grip.
+
+The karts now have original driver, wheel, bumper, light, and spoiler details.
+Synthesized engine, drift, boost, countdown, and finish sounds are enabled after
+the first user input; sound requires a browser that supports Web Audio.
