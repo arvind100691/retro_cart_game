@@ -28,7 +28,7 @@ Build a single-player, 3D arcade racer with one original kart and one original t
 - Add checkpoints so the game can track the kart's progress around the course.
 - **Done when:** the player can complete a lap without cutting across the track.
 
-## 5. Add the race camera and HUD
+## 5. Add the race camera and HUD — complete
 
 - Add a smooth camera that follows behind the kart.
 - Display a countdown, lap count, race timer, and current position.

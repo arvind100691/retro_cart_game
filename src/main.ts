@@ -7,6 +7,14 @@ const driftMeter = document.querySelector<HTMLElement>(".drift-meter-track");
 const driftStatus = document.querySelector<HTMLElement>("[data-drift-status]");
 const progressDisplay =
   document.querySelector<HTMLElement>("[data-progress-value]");
+const raceTimeDisplay =
+  document.querySelector<HTMLElement>("[data-race-time]");
+const positionDisplay =
+  document.querySelector<HTMLElement>("[data-race-position]");
+const countdownDisplay =
+  document.querySelector<HTMLElement>("[data-countdown]");
+const gameStatusDisplay =
+  document.querySelector<HTMLElement>(".game-status");
 
 if (!gameRoot) {
   throw new Error('Game root element "#game-root" was not found.');
@@ -20,6 +28,12 @@ if (!driftMeter || !driftStatus) {
 if (!progressDisplay) {
   throw new Error("The track progress display element was not found.");
 }
+if (!raceTimeDisplay || !positionDisplay) {
+  throw new Error("The race metrics display elements were not found.");
+}
+if (!countdownDisplay || !gameStatusDisplay) {
+  throw new Error("The countdown or game status element was not found.");
+}
 
 const game = createGame(
   gameRoot,
@@ -27,6 +41,10 @@ const game = createGame(
   driftMeter,
   driftStatus,
   progressDisplay,
+  raceTimeDisplay,
+  positionDisplay,
+  countdownDisplay,
+  gameStatusDisplay,
 );
 
 if (import.meta.hot) {

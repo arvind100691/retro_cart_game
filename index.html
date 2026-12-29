@@ -26,6 +26,16 @@
           <div class="progress-panel" aria-label="Track progress">
             <span class="progress-label">Race progress</span>
             <strong data-progress-value aria-live="polite">LAP 1 · CHECKPOINT 2/4</strong>
+            <div class="race-metrics">
+              <span class="race-time" aria-label="Race time">
+                <span>TIME</span>
+                <strong data-race-time>00:00.00</strong>
+              </span>
+              <span class="race-position" aria-label="Race position">
+                <span>PLACE</span>
+                <strong data-race-position>1ST / 1</strong>
+              </span>
+            </div>
           </div>
           <div class="drift-panel" aria-label="Drift boost meter">
             <div class="drift-panel-heading">
@@ -48,6 +58,13 @@
             <span>drive</span>
             <span><kbd>Space</kbd> drift</span>
           </p>
+          <div
+            class="countdown-overlay"
+            data-countdown
+            data-state="countdown"
+            role="status"
+            aria-live="assertive"
+          >3</div>
         </div>
       </section>
       <footer class="game-footer">
