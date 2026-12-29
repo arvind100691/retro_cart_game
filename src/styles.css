@@ -183,6 +183,22 @@ h1 {
   stroke-width: 2;
 }
 
+.minimap-start-finish circle {
+  fill: #f6c64a;
+  stroke: #23342b;
+  stroke-width: 0.8;
+}
+
+.minimap-start-finish text {
+  fill: #fffdf1;
+  font-size: 5px;
+  font-weight: 900;
+  paint-order: stroke;
+  stroke: rgb(35 52 43 / 85%);
+  stroke-linejoin: round;
+  stroke-width: 1.5px;
+}
+
 .minimap-player {
   fill: #ff714e;
   stroke: #fffdf1;

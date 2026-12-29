@@ -28,6 +28,9 @@ const restartButton =
 const minimapTrack = document.querySelector<SVGPathElement>(
   "[data-minimap-track]",
 );
+const minimapStartFinish = document.querySelector<SVGGElement>(
+  "[data-minimap-start-finish]",
+);
 const minimapPlayer = document.querySelector<SVGCircleElement>(
   "[data-minimap-player]",
 );
@@ -59,7 +62,7 @@ if (
 ) {
   throw new Error("The race results elements were not found.");
 }
-if (!minimapTrack || !minimapPlayer) {
+if (!minimapTrack || !minimapStartFinish || !minimapPlayer) {
   throw new Error("The minimap elements were not found.");
 }
 
@@ -79,6 +82,7 @@ const game = createGame(
   lapTimesDisplay,
   restartButton,
   minimapTrack,
+  minimapStartFinish,
   minimapPlayer,
 );
 

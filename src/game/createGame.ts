@@ -40,6 +40,7 @@ export function createGame(
   lapTimesDisplay: HTMLElement,
   restartButton: HTMLButtonElement,
   minimapTrack: SVGPathElement,
+  minimapStartFinish: SVGGElement,
   minimapPlayer: SVGCircleElement,
 ): GameInstance {
   const scene = new THREE.Scene();
@@ -66,6 +67,11 @@ export function createGame(
   const track = createTrack();
   scene.add(track.group);
   minimapTrack.setAttribute("d", track.minimapPath);
+  const startFinishPosition = track.getMinimapPosition(track.startPosition);
+  minimapStartFinish.setAttribute(
+    "transform",
+    `translate(${startFinishPosition.x.toFixed(2)} ${startFinishPosition.y.toFixed(2)})`,
+  );
   const kart = createKart();
   kart.root.position.copy(track.startPosition);
   kart.root.rotation.y = track.startHeading;
