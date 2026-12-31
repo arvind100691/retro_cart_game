@@ -210,14 +210,18 @@ function mapPosition(position: THREE.Vector3): THREE.Vector2 {
 function createCourseCurve(trackId: TrackId): THREE.CatmullRomCurve3 {
   const controlPoints =
     trackId === "sunset-canyon"
-      ? Array.from({ length: 24 }, (_, index) => {
-          const angle = (index / 24) * Math.PI * 2;
+      ? Array.from({ length: 48 }, (_, index) => {
+          const angle = (index / 48) * Math.PI * 2;
           const cosine = Math.cos(angle);
           const sine = Math.sin(angle);
+          const cosineTwo = Math.cos(angle * 2);
+          const sineTwo = Math.sin(angle * 2);
+          const cosineThree = Math.cos(angle * 3);
+          const sineThree = Math.sin(angle * 3);
           return new THREE.Vector3(
-            cosine * 13.8 + cosine * cosine * 1.1,
+            cosine * 12.8 + cosineTwo * 2.1 + cosineThree * 0.8,
             0,
-            sine * 12.2 - sine * cosine * 1.4,
+            sine * 11.4 + sineTwo * 1.8 - sineThree * 0.9,
           );
         })
       : Array.from({ length: 12 }, (_, index) => {
