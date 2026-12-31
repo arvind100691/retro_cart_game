@@ -56,7 +56,11 @@ export function resolveKartCollisions(karts: readonly CollisionKart[]): void {
         const firstIsBehind = firstForward.dot(between) > 0;
         const rear = firstIsBehind ? first : second;
         const front = firstIsBehind ? second : first;
-        rear.applyFrontImpact(front.getSpeed());
+        const rearSpeed = rear.getSpeed();
+        const frontSpeed = front.getSpeed();
+        const sharedSpeed = Math.max(frontSpeed, (rearSpeed + frontSpeed) / 2);
+        rear.applyFrontImpact(sharedSpeed);
+        front.applyFrontImpact(sharedSpeed);
       } else {
         first.applySideImpact(getSteeringDirection(first.root, normal));
         second.applySideImpact(getSteeringDirection(second.root, normal.clone().negate()));

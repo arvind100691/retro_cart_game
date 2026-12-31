@@ -58,10 +58,11 @@ index.html          App shell
 
 The race includes three AI opponents with different cruising speeds, lane
 changes when approaching traffic, and a live position ranking. All karts can
-collide: a rear kart matches the speed of the kart ahead, while side impacts
-deflect both karts' steering. The minimap tracks each opponent with a color
-that matches its kart. The course is surrounded by textured grass and gravel
-shoulders, with a small shoreline and pond inside the loop.
+collide: front-to-rear impacts transfer momentum so a faster rear kart pushes
+the kart ahead while both share a post-impact speed. Side impacts deflect both
+karts' steering. The minimap tracks each opponent with a color that matches its
+kart. The course is surrounded by textured grass and gravel shoulders, with a
+small shoreline and pond inside the loop.
 The drivable surface also alternates between asphalt, gravel, grass, and water,
 with smaller optional patches; each surface changes top speed and grip.
 
