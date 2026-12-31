@@ -4,6 +4,7 @@ import {
   SURFACE_SPEED_MULTIPLIERS,
   type Track,
 } from "./createTrack";
+import type { CollisionKart } from "./kartCollision";
 
 const OPPONENTS = [
   { bodyColor: "#4b8fc1", accentColor: "#d8edf2", speed: 9.4, lane: -1.2 },
@@ -19,12 +20,15 @@ interface Opponent {
   kart: Kart;
   distance: number;
   speed: number;
+  baseSpeed: number;
   baseLane: number;
   lane: number;
+  collisionLaneOffset: number;
 }
 
 export interface OpponentRace {
   racers: readonly Opponent[];
+  collisionKarts: readonly CollisionKart[];
   reset: () => void;
   update: (deltaTime: number, racing: boolean) => void;
 }
@@ -44,15 +48,46 @@ export function createOpponents(track: Track, scene: THREE.Scene): OpponentRace 
       kart,
       distance,
       speed: spec.speed,
+      baseSpeed: spec.speed,
       baseLane: spec.lane,
       lane: spec.lane,
+      collisionLaneOffset: 0,
     };
   });
+
+  const collisionKarts: CollisionKart[] = racers.map((racer) => ({
+    root: racer.kart.root,
+    getSpeed: () =>
+      racer.speed *
+      SURFACE_SPEED_MULTIPLIERS[track.getRoadSurface(racer.kart.root.position)],
+    applyFrontImpact: (frontSpeed) => {
+      const surfaceMultiplier =
+        SURFACE_SPEED_MULTIPLIERS[track.getRoadSurface(racer.kart.root.position)];
+      racer.speed = frontSpeed / surfaceMultiplier;
+    },
+    applySideImpact: (steeringDirection) => {
+      racer.collisionLaneOffset = THREE.MathUtils.clamp(
+        racer.collisionLaneOffset + steeringDirection * 0.35,
+        -2,
+        2,
+      );
+    },
+    applyDisplacement: (forward, lateral) => {
+      racer.distance += forward;
+      racer.collisionLaneOffset = THREE.MathUtils.clamp(
+        racer.collisionLaneOffset + lateral,
+        -2,
+        2,
+      );
+    },
+  }));
 
   const reset = () => {
     racers.forEach((racer, index) => {
       racer.distance = STARTING_GAP * (index + 1);
+      racer.speed = racer.baseSpeed;
       racer.lane = racer.baseLane;
+      racer.collisionLaneOffset = 0;
       const point = track.getCoursePoint(
         racer.distance / track.courseLength,
         racer.lane,
@@ -68,6 +103,18 @@ export function createOpponents(track: Track, scene: THREE.Scene): OpponentRace 
     const dt = Math.min(deltaTime, 0.05);
 
     racers.forEach((racer, index) => {
+      racer.speed = THREE.MathUtils.damp(
+        racer.speed,
+        racer.baseSpeed,
+        0.8,
+        dt,
+      );
+      racer.collisionLaneOffset = THREE.MathUtils.damp(
+        racer.collisionLaneOffset,
+        0,
+        1.4,
+        dt,
+      );
       const approachingTraffic = racers.some((other, otherIndex) => {
         if (otherIndex === index) return false;
         const ahead = other.distance - racer.distance;
@@ -79,7 +126,8 @@ export function createOpponents(track: Track, scene: THREE.Scene): OpponentRace 
         (index % 2 === 0 ? -1 : 1) * PASSING_OFFSET;
       racer.lane = THREE.MathUtils.damp(
         racer.lane,
-        approachingTraffic ? passingLane : racer.baseLane,
+        (approachingTraffic ? passingLane : racer.baseLane) +
+          racer.collisionLaneOffset,
         2.5,
         dt,
       );
@@ -108,5 +156,5 @@ export function createOpponents(track: Track, scene: THREE.Scene): OpponentRace 
     });
   };
 
-  return { racers, reset, update };
+  return { racers, collisionKarts, reset, update };
 }

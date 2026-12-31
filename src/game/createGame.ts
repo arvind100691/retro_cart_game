@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { createKart } from "./createKart";
 import { createDrivingModel } from "./drivingModel";
-import { resolvePlayerCollisions } from "./kartCollision";
+import {
+  resolveKartCollisions,
+  type CollisionKart,
+} from "./kartCollision";
 import { createOpponents } from "./createOpponents";
 import { createRaceAudio, type RaceAudio } from "./raceAudio";
 import { createTrack, type TrackId } from "./createTrack";
@@ -107,6 +110,13 @@ export function createGame(
     return marker;
   });
   const drivingModel = createDrivingModel();
+  const playerCollisionKart: CollisionKart = {
+    root: kart.root,
+    getSpeed: drivingModel.getSpeed,
+    applyFrontImpact: drivingModel.applyFrontImpact,
+    applySideImpact: drivingModel.applySideImpact,
+    applyDisplacement: () => {},
+  };
   const initialCameraOffset = new THREE.Vector3(0, 7.5, 11)
     .applyAxisAngle(new THREE.Vector3(0, 1, 0), kart.root.rotation.y);
   camera.position.copy(kart.root.position).add(initialCameraOffset);
@@ -137,7 +147,6 @@ export function createGame(
       (code) =>
         pressedKeys.has(code) || (activeTouchCounts.get(code) ?? 0) > 0,
     );
-  const collidingOpponents = new Set<THREE.Group>();
   let wasDrifting = false;
   let wasBoosting = false;
   let lastCountdownValue = COUNTDOWN_SECONDS + 1;
@@ -251,7 +260,6 @@ export function createGame(
     lapTimes.length = 0;
     progress = track.resetProgress();
     opponents.reset();
-    collidingOpponents.clear();
     releaseAllTouchPointers();
     wasDrifting = false;
     wasBoosting = false;
@@ -516,17 +524,7 @@ export function createGame(
     track.confineToRoad(kart.root.position);
     if (raceState === "racing") {
       opponents.update(deltaTime, true);
-    }
-    const activeCollisions = resolvePlayerCollisions(
-      kart.root,
-      opponents.racers.map((opponent) => opponent.kart.root),
-    );
-    if ([...activeCollisions].some((opponent) => !collidingOpponents.has(opponent))) {
-      drivingModel.applyCollision();
-    }
-    collidingOpponents.clear();
-    for (const opponent of activeCollisions) {
-      collidingOpponents.add(opponent);
+      resolveKartCollisions([playerCollisionKart, ...opponents.collisionKarts]);
     }
     track.confineToRoad(kart.root.position);
     if (raceState === "racing") {

@@ -48,7 +48,7 @@ src/
     createKart.ts      Original low-poly kart and driver geometry
     createTrack.ts     Loop geometry, scenery, boundaries, and lap progress
     createOpponents.ts Track-following AI racers and recovery
-    kartCollision.ts   Player-to-opponent collision and knockback
+    kartCollision.ts   Collision separation and kart-to-kart impact response
     drivingModel.ts    Arcade acceleration, steering, drift, and boost
     raceAudio.ts       Synthesized engine and race-event sounds
   main.ts           Browser entry point
@@ -57,8 +57,9 @@ index.html          App shell
 ```
 
 The race includes three AI opponents with different cruising speeds, lane
-changes when approaching traffic, a live position ranking, and player-to-AI
-kart collisions with knockback. The minimap tracks each opponent with a color
+changes when approaching traffic, and a live position ranking. All karts can
+collide: a rear kart matches the speed of the kart ahead, while side impacts
+deflect both karts' steering. The minimap tracks each opponent with a color
 that matches its kart. The course is surrounded by textured grass and gravel
 shoulders, with a small shoreline and pond inside the loop.
 The drivable surface also alternates between asphalt, gravel, grass, and water,

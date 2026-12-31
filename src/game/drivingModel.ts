@@ -24,7 +24,9 @@ export interface DrivingFrame {
 
 export interface DrivingModel {
   update: (input: DrivingInput, deltaTime: number) => DrivingFrame;
-  applyCollision: () => void;
+  getSpeed: () => number;
+  applyFrontImpact: (frontSpeed: number) => void;
+  applySideImpact: (steeringDirection: -1 | 1) => void;
   stop: () => void;
 }
 
@@ -50,6 +52,7 @@ export function createDrivingModel(): DrivingModel {
   let driftCharge = 0;
   let boostRemaining = 0;
   let driftWasHeld = false;
+  let collisionSteering = 0;
 
   const stop = () => {
     forwardSpeed = 0;
@@ -57,24 +60,34 @@ export function createDrivingModel(): DrivingModel {
     driftCharge = 0;
     boostRemaining = 0;
     driftWasHeld = false;
+    collisionSteering = 0;
   };
 
   return {
     stop,
-    applyCollision: () => {
-      forwardSpeed *= -0.3;
-      lateralSpeed *= 0.35;
-      driftCharge = 0;
-      boostRemaining = 0;
-      driftWasHeld = false;
+    getSpeed: () => Math.hypot(forwardSpeed, lateralSpeed),
+    applyFrontImpact: (frontSpeed) => {
+      forwardSpeed = Math.max(0, frontSpeed);
+      lateralSpeed = 0;
+    },
+    applySideImpact: (steeringDirection) => {
+      collisionSteering = Math.max(
+        -1.5,
+        Math.min(1.5, collisionSteering + steeringDirection * 1.1),
+      );
     },
     update: (input, deltaTime) => {
       const dt = Math.max(0, Math.min(deltaTime, 0.05));
+      const steering = Math.max(
+        -1.75,
+        Math.min(1.75, input.steering + collisionSteering),
+      );
+      collisionSteering *= Math.exp(-4 * dt);
       const drifting =
         input.drift &&
         !input.offRoad &&
         Math.abs(forwardSpeed) >= MIN_DRIFT_SPEED &&
-        input.steering !== 0;
+        steering !== 0;
       const surfaceSpeed = SURFACE_SPEED_MULTIPLIERS[input.surface];
       const surfaceGrip =
         input.surface === "water"
@@ -157,7 +170,7 @@ export function createDrivingModel(): DrivingModel {
       );
       if (drifting) {
         lateralSpeed +=
-          -input.steering * Math.abs(forwardSpeed) * 0.42 * dt;
+          -steering * Math.abs(forwardSpeed) * 0.42 * dt;
       }
       lateralSpeed = Math.max(-5, Math.min(5, lateralSpeed));
       lateralSpeed = approachZero(
@@ -173,7 +186,7 @@ export function createDrivingModel(): DrivingModel {
       const turnMultiplier = drifting ? DRIFT_TURN_MULTIPLIER : 1;
       const headingDelta =
         Math.abs(forwardSpeed) > 0.1
-          ? -input.steering *
+          ? -steering *
             TURN_RATE *
             (0.25 + currentSpeedRatio * 0.75) *
             Math.sign(forwardSpeed) *
