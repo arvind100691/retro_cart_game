@@ -285,7 +285,7 @@ export function createGame(
     meterFill.style.transform = "scaleX(0)";
     driftStatus.textContent = "HOLD SPACE + TURN";
     driftStatus.dataset.state = "idle";
-    progressDisplay.textContent = `LAP 1/${RACE_LAPS}`;
+    progressDisplay.textContent = `1/${RACE_LAPS}`;
     raceTimeDisplay.textContent = formatRaceTime(0);
     positionDisplay.textContent = "1ST / 1";
     countdownDisplay.hidden = false;
@@ -601,8 +601,8 @@ export function createGame(
     }
     progressDisplay.textContent =
       raceState === "finished"
-        ? `LAP ${RACE_LAPS}/${RACE_LAPS} · FINISHED`
-        : `LAP ${Math.min(progress.completedLaps + 1, RACE_LAPS)}/${RACE_LAPS}`;
+        ? `${RACE_LAPS}/${RACE_LAPS} · FINISHED`
+        : `${Math.min(progress.completedLaps + 1, RACE_LAPS)}/${RACE_LAPS}`;
     raceTimeDisplay.textContent = formatRaceTime(raceElapsedSeconds);
     const playerRaceDistance =
       (progress.completedLaps + track.getCourseProgress(kart.root.position)) *

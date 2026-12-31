@@ -82,4 +82,5 @@ left off. The menu provides quick restart and track selection, which starts a
 fresh countdown on the selected course. The speedometer uses an analog needle,
 with a translucent face and borderless minimap. The finish overlay shows the
 player's final ordinal place with distinct gold, silver, bronze, or other-place
-styling alongside the race and lap times.
+styling alongside the race and lap times. Live lap progress is displayed next
+to the current race position.

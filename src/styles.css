@@ -907,8 +907,8 @@ kbd {
     display: none;
   }
 
-  .minimap-heading strong {
-    font-size: 0.68rem;
+  .minimap-heading {
+    display: none;
   }
 
   .race-metrics {
