@@ -279,6 +279,7 @@ export function createGame(
     speedDisplay.textContent = "00";
     setAnalogSpeed(0);
     resultPlaceDisplay.textContent = "1ST PLACE";
+    resultPlaceDisplay.dataset.place = "first";
     roadSurfaceDisplay.textContent = "ASPHALT";
     driftMeter.setAttribute("aria-valuenow", "0");
     meterFill.style.transform = "scaleX(0)";
@@ -418,6 +419,8 @@ export function createGame(
     countdownDisplay.hidden = true;
     gameStatusDisplay.textContent = `Race complete — ${place}${getOrdinalSuffix(place)} place!`;
     resultPlaceDisplay.textContent = `${place}${getOrdinalSuffix(place)} PLACE`;
+    resultPlaceDisplay.dataset.place =
+      place === 1 ? "first" : place === 2 ? "second" : place === 3 ? "third" : "other";
     resultTimeDisplay.textContent = formatRaceTime(raceElapsedSeconds);
     bestLapDisplay.textContent = formatRaceTime(bestLapSeconds);
     lapTimesDisplay.replaceChildren(

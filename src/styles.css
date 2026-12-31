@@ -137,7 +137,7 @@ h1 {
  place-items: center;
  border: 1px solid rgb(255 255 255 / 55%);
  border-radius: 50%;
- background: radial-gradient(circle at 50% 58%, rgb(35 52 43 / 92%) 0 50%, rgb(35 52 43 / 78%) 51% 100%);
+ background: radial-gradient(circle at 50% 58%, rgb(35 52 43 / 58%) 0 50%, rgb(35 52 43 / 42%) 51% 100%);
  color: #fffdf1;
  line-height: 1;
  pointer-events: none;
@@ -257,7 +257,7 @@ h1 {
   padding: 9px;
   border: 0;
   border-radius: 12px;
-  background: rgb(35 52 43 / 48%);
+  background: transparent;
   color: #fffdf1;
   pointer-events: none;
 }
@@ -435,12 +435,39 @@ h1 {
   justify-self: center;
   width: fit-content;
   padding: 6px 12px;
-  border: 1px solid rgb(246 198 74 / 70%);
+  border: 1px solid;
   border-radius: 999px;
-  background: rgb(246 198 74 / 12%);
-  color: #f6c64a;
   font-size: 1.15rem;
+  font-weight: 900;
   letter-spacing: 0.08em;
+  text-shadow: 0 1px 8px currentColor;
+}
+
+.results-place[data-place="first"] {
+  border-color: rgb(246 198 74 / 85%);
+  background: linear-gradient(135deg, rgb(246 198 74 / 28%), rgb(255 230 133 / 12%));
+  color: #ffda62;
+  box-shadow: 0 0 20px rgb(246 198 74 / 22%);
+}
+
+.results-place[data-place="second"] {
+  border-color: rgb(215 226 231 / 82%);
+  background: linear-gradient(135deg, rgb(215 226 231 / 24%), rgb(255 255 255 / 8%));
+  color: #e2edf2;
+  box-shadow: 0 0 16px rgb(215 226 231 / 18%);
+}
+
+.results-place[data-place="third"] {
+  border-color: rgb(224 151 105 / 82%);
+  background: linear-gradient(135deg, rgb(190 111 68 / 28%), rgb(244 169 118 / 10%));
+  color: #f0ad7b;
+  box-shadow: 0 0 14px rgb(224 151 105 / 18%);
+}
+
+.results-place[data-place="other"] {
+  border-color: rgb(169 190 179 / 65%);
+  background: linear-gradient(135deg, rgb(126 153 139 / 24%), rgb(255 255 255 / 6%));
+  color: #c3d0c8;
 }
 
 .results-overlay h2 {

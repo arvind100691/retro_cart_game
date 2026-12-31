@@ -80,5 +80,6 @@ and tablet layouts. Keyboard players can use WASD or the arrow keys and Space.
 Opening the race menu pauses the countdown or race; closing it resumes where it
 left off. The menu provides quick restart and track selection, which starts a
 fresh countdown on the selected course. The speedometer uses an analog needle,
-and the finish overlay shows the player's final ordinal place alongside the
-race and lap times.
+with a translucent face and borderless minimap. The finish overlay shows the
+player's final ordinal place with distinct gold, silver, bronze, or other-place
+styling alongside the race and lap times.
