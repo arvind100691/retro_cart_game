@@ -4,7 +4,7 @@ import { createDrivingModel } from "./drivingModel";
 import { resolvePlayerCollisions } from "./kartCollision";
 import { createOpponents } from "./createOpponents";
 import { createRaceAudio, type RaceAudio } from "./raceAudio";
-import { createTrack } from "./createTrack";
+import { createTrack, type TrackId } from "./createTrack";
 
 export interface GameInstance {
   dispose: () => void;
@@ -47,6 +47,7 @@ export function createGame(
   minimapStartFinish: SVGGElement,
   minimapOpponents: SVGGElement,
   minimapPlayer: SVGCircleElement,
+  trackSelector: HTMLElement,
 ): GameInstance {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#b7e6ec");
@@ -74,7 +75,7 @@ export function createGame(
   sunLight.castShadow = true;
   scene.add(sunLight);
 
-  const track = createTrack();
+  let track = createTrack();
   scene.add(track.group);
   minimapTrack.setAttribute("d", track.minimapPath);
   const startFinishPosition = track.getMinimapPosition(track.startPosition);
@@ -86,7 +87,7 @@ export function createGame(
   kart.root.position.copy(track.startPosition);
   kart.root.rotation.y = track.startHeading;
   scene.add(kart.root);
-  const opponents = createOpponents(track, scene);
+  let opponents = createOpponents(track, scene);
   const opponentMarkers = opponents.racers.map((_, index) => {
     const marker = document.createElementNS(
       "http://www.w3.org/2000/svg",
@@ -267,6 +268,54 @@ export function createGame(
     gameStatusDisplay.textContent =
       "Follow the loop and cross each checkpoint in order.";
   };
+
+  const selectTrack = (trackId: TrackId) => {
+    if (raceState === "racing") {
+      return;
+    }
+    if (track.id === trackId) {
+      return;
+    }
+
+    scene.remove(track.group);
+    for (const opponent of opponents.racers) {
+      scene.remove(opponent.kart.root);
+    }
+
+    track = createTrack(trackId);
+    scene.add(track.group);
+    opponents = createOpponents(track, scene);
+    minimapTrack.setAttribute("d", track.minimapPath);
+    const startFinishPosition = track.getMinimapPosition(track.startPosition);
+    minimapStartFinish.setAttribute(
+      "transform",
+      `translate(${startFinishPosition.x.toFixed(2)} ${startFinishPosition.y.toFixed(2)})`,
+    );
+    scene.background = new THREE.Color(
+      trackId === "sunset-canyon" ? "#efb46f" : "#b7e6ec",
+    );
+    gameStatusDisplay.textContent =
+      `${track.name} selected — follow the loop and cross each checkpoint.`;
+    for (const button of trackSelector.querySelectorAll<HTMLButtonElement>("[data-track-id]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.trackId === trackId));
+    }
+    restartRace();
+  };
+
+  const trackButtons = Array.from(
+    trackSelector.querySelectorAll<HTMLButtonElement>("[data-track-id]"),
+  );
+  const onTrackButtonClick = (button: HTMLButtonElement) => () => {
+    const trackId = button.dataset.trackId;
+    if (trackId === "lakeside" || trackId === "sunset-canyon") {
+      selectTrack(trackId);
+    }
+  };
+  const trackButtonHandlers = trackButtons.map((button) => {
+    const handler = onTrackButtonClick(button);
+    button.addEventListener("click", handler);
+    return { button, handler };
+  });
 
   const finishRace = () => {
     raceState = "finished";
@@ -501,6 +550,9 @@ export function createGame(
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onWindowBlur);
       restartButton.removeEventListener("click", onRestartButtonClick);
+      for (const { button, handler } of trackButtonHandlers) {
+        button.removeEventListener("click", handler);
+      }
       for (const button of touchControlButtons) {
         for (const eventName of touchPointerEvents) {
           button.removeEventListener(

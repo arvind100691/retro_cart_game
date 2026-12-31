@@ -64,6 +64,10 @@ shoulders, with a small shoreline and pond inside the loop.
 The drivable surface also alternates between asphalt, gravel, grass, and water,
 with smaller optional patches; each surface changes top speed and grip.
 
+Two complete tracks are available from the track selector above the race:
+- **Lakeside Loop** — a circular green course with a central pond and pine scenery.
+- **Sunset Canyon** — an asymmetric desert course with mesa formations and warm canyon lighting.
+
 The karts now have original driver, wheel, bumper, light, and spoiler details.
 Synthesized engine, drift, boost, countdown, and finish sounds are enabled after
 the first user input; sound requires a browser that supports Web Audio.

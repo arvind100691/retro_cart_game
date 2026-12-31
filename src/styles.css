@@ -59,6 +59,49 @@ h1 {
   font-size: 1rem;
 }
 
+.track-selector {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 5px;
+  border: 1px solid rgb(35 52 43 / 12%);
+  border-radius: 999px;
+  background: rgb(255 253 241 / 82%);
+}
+
+.track-selector > span {
+  padding-inline: 8px 4px;
+  color: #617167;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.track-selector button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #617167;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.track-selector button[aria-pressed="true"] {
+  background: #23342b;
+  color: #fffdf1;
+}
+
+.track-selector button:focus-visible {
+  outline: 3px solid #f6c64a;
+  outline-offset: 2px;
+}
+
 .game-viewport {
   overflow: hidden;
   width: 100%;
@@ -616,6 +659,16 @@ kbd {
   .game-shell {
     width: min(100% - 24px, 1120px);
     padding-block: 28px;
+  }
+
+  .track-selector {
+    width: 100%;
+  }
+
+  .track-selector button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 6px;
   }
 
   .game-viewport {

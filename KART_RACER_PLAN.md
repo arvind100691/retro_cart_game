@@ -80,6 +80,14 @@ Build a single-player, 3D arcade racer with one original kart and one original t
   errors.
 - **Done when:** players can open a public link and play.
 
+## 11. Expand the game — second track complete
+
+- Add a selectable second course with its own shape, colors, scenery, and surface zones.
+- Added **Sunset Canyon**, alongside **Lakeside Loop**, with canyon mesas, desert
+  ground, orange lighting, a separate minimap path, and track-reset behavior.
+- Track selection is available before or between races; a race in progress is
+  preserved until it finishes.
+
 ## First playable milestone
 
 Keep the first playable version small: one kart, one track, keyboard controls, drifting, checkpoints, and lap timing. Add opponents and extras only after that core loop feels fun.

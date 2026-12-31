@@ -39,6 +39,7 @@ const minimapOpponents = document.querySelector<SVGGElement>(
 const minimapPlayer = document.querySelector<SVGCircleElement>(
   "[data-minimap-player]",
 );
+const trackSelector = document.querySelector<HTMLElement>("[data-track-selector]");
 
 if (!gameRoot) {
   throw new Error('Game root element "#game-root" was not found.');
@@ -66,6 +67,9 @@ if (
   !restartButton
 ) {
   throw new Error("The race results elements were not found.");
+}
+if (!trackSelector) {
+  throw new Error("The track selector element was not found.");
 }
 if (
   !minimapTrack ||
@@ -96,6 +100,7 @@ const game = createGame(
   minimapStartFinish,
   minimapOpponents,
   minimapPlayer,
+  trackSelector,
 );
 
 if (import.meta.hot) {

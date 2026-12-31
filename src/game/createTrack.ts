@@ -7,6 +7,13 @@ const SAMPLE_COUNT = 256;
 const CHECKPOINT_COUNT = 4;
 const MAP_BOUNDS = 19;
 
+export type TrackId = "lakeside" | "sunset-canyon";
+
+export const TRACKS: ReadonlyArray<{ id: TrackId; name: string }> = [
+  { id: "lakeside", name: "Lakeside Loop" },
+  { id: "sunset-canyon", name: "Sunset Canyon" },
+];
+
 export type TrackSurface = "asphalt" | "gravel" | "grass" | "water";
 
 export const SURFACE_SPEED_MULTIPLIERS: Record<TrackSurface, number> = {
@@ -46,6 +53,8 @@ export interface TrackProgress {
 }
 
 export interface Track {
+  id: TrackId;
+  name: string;
   group: THREE.Group;
   checkpointCount: number;
   courseLength: number;
@@ -72,20 +81,20 @@ interface TrackSample {
   tangent: THREE.Vector3;
 }
 
-export function createTrack(): Track {
+export function createTrack(trackId: TrackId = "lakeside"): Track {
   const group = new THREE.Group();
-  const course = createCourseCurve();
+  const course = createCourseCurve(trackId);
   const samples = createTrackSamples(course);
   const roadMaterials = createRoadMaterials();
 
-  addGround(group);
-  addPond(group);
+  addGround(group, trackId);
+  addPond(group, trackId);
   addGravelShoulders(group, course);
-  addRoad(group, course, roadMaterials);
+  addRoad(group, course, roadMaterials, trackId);
   addSurfacePatches(group, course, roadMaterials);
   addCurbs(group, course);
   addCenterMarkers(group, course);
-  addScenery(group, course);
+  addScenery(group, course, trackId);
 
   const start = course.getPointAt(0);
   const startTangent = course.getTangentAt(0).normalize();
@@ -106,6 +115,8 @@ export function createTrack(): Track {
   };
 
   return {
+    id: trackId,
+    name: TRACKS.find((track) => track.id === trackId)?.name ?? "Lakeside Loop",
     group,
     checkpointCount: CHECKPOINT_COUNT,
     courseLength: course.getLength(),
@@ -127,7 +138,7 @@ export function createTrack(): Track {
     },
     getCourseProgress: (position) =>
       findNearestTrackPoint(position, samples).index / SAMPLE_COUNT,
-    getRoadSurface: (position) => getRoadSurface(position, samples),
+    getRoadSurface: (position) => getRoadSurface(position, samples, trackId),
     confineToRoad: (position) => confineToRoad(position, samples),
     resetProgress: () => {
       lap = 1;
@@ -196,15 +207,29 @@ function mapPosition(position: THREE.Vector3): THREE.Vector2 {
   );
 }
 
-function createCourseCurve(): THREE.CatmullRomCurve3 {
-  const controlPoints = Array.from({ length: 12 }, (_, index) => {
-    const angle = (index / 12) * Math.PI * 2;
-    return new THREE.Vector3(
-      Math.cos(angle) * 12.8,
-      0,
-      Math.sin(angle) * 12.8,
-    );
-  });
+function createCourseCurve(trackId: TrackId): THREE.CatmullRomCurve3 {
+  const controlPoints =
+    trackId === "sunset-canyon"
+      ? [
+          new THREE.Vector3(-14, 0, -8),
+          new THREE.Vector3(-12, 0, -14),
+          new THREE.Vector3(-2, 0, -15),
+          new THREE.Vector3(8, 0, -11),
+          new THREE.Vector3(14, 0, -3),
+          new THREE.Vector3(11, 0, 8),
+          new THREE.Vector3(3, 0, 13),
+          new THREE.Vector3(-7, 0, 11),
+          new THREE.Vector3(-14, 0, 4),
+          new THREE.Vector3(-10, 0, -3),
+        ]
+      : Array.from({ length: 12 }, (_, index) => {
+          const angle = (index / 12) * Math.PI * 2;
+          return new THREE.Vector3(
+            Math.cos(angle) * 12.8,
+            0,
+            Math.sin(angle) * 12.8,
+          );
+        });
 
   return new THREE.CatmullRomCurve3(
     controlPoints,
@@ -224,12 +249,15 @@ function createTrackSamples(curve: THREE.Curve<THREE.Vector3>): TrackSample[] {
   });
 }
 
-function addGround(group: THREE.Group): void {
+function addGround(group: THREE.Group, trackId: TrackId): void {
+  const canyon = trackId === "sunset-canyon";
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(70, 70),
     new THREE.MeshStandardMaterial({
       color: "#ffffff",
-      map: createSurfaceTexture("#7fb46a", "#75a85f", "#91bf74", "grass"),
+      map: canyon
+        ? createSurfaceTexture("#c39a62", "#a97c4a", "#d8b978", "gravel")
+        : createSurfaceTexture("#7fb46a", "#75a85f", "#91bf74", "grass"),
       roughness: 1,
     }),
   );
@@ -239,11 +267,12 @@ function addGround(group: THREE.Group): void {
   group.add(ground);
 }
 
-function addPond(group: THREE.Group): void {
+function addPond(group: THREE.Group, trackId: TrackId): void {
+  const canyon = trackId === "sunset-canyon";
   const shore = new THREE.Mesh(
     new THREE.CircleGeometry(6.45, 64),
     new THREE.MeshStandardMaterial({
-      color: "#d7c890",
+      color: canyon ? "#9b704a" : "#d7c890",
       roughness: 1,
       side: THREE.DoubleSide,
     }),
@@ -256,8 +285,13 @@ function addPond(group: THREE.Group): void {
   const water = new THREE.Mesh(
     new THREE.CircleGeometry(5.85, 64),
     new THREE.MeshStandardMaterial({
-      color: "#69b8c0",
-      map: createSurfaceTexture("#74c4c6", "#5aa6b2", "#98d2cc", "water"),
+      color: canyon ? "#58a7af" : "#69b8c0",
+      map: createSurfaceTexture(
+        canyon ? "#65bac1" : "#74c4c6",
+        canyon ? "#4b8e98" : "#5aa6b2",
+        canyon ? "#a3d2bd" : "#98d2cc",
+        "water",
+      ),
       roughness: 0.28,
       metalness: 0.08,
       side: THREE.DoubleSide,
@@ -290,7 +324,13 @@ function addPond(group: THREE.Group): void {
 function addScenery(
   group: THREE.Group,
   course: THREE.Curve<THREE.Vector3>,
+  trackId: TrackId,
 ): void {
+  if (trackId === "sunset-canyon") {
+    addCanyonFormations(group, course);
+    return;
+  }
+
   const treePlacements: Array<{
     position: THREE.Vector3;
     scale: number;
@@ -338,6 +378,54 @@ function addScenery(
   }
 
   addShorelineStones(group, shorelineStones);
+}
+
+function addCanyonFormations(
+  group: THREE.Group,
+  course: THREE.Curve<THREE.Vector3>,
+): void {
+  const placements = [
+    { progress: 0.08, offset: 9.2, scale: 1.2 },
+    { progress: 0.24, offset: 10.5, scale: 1.55 },
+    { progress: 0.52, offset: -9.8, scale: 1.35 },
+    { progress: 0.68, offset: 10.2, scale: 1.8 },
+    { progress: 0.86, offset: -9.6, scale: 1.45 },
+  ];
+  const rockMaterial = new THREE.MeshStandardMaterial({
+    color: "#a85f3d",
+    roughness: 1,
+    flatShading: true,
+  });
+  const capMaterial = new THREE.MeshStandardMaterial({
+    color: "#d18a54",
+    roughness: 1,
+    flatShading: true,
+  });
+
+  for (const placement of placements) {
+    const center = course.getPointAt(placement.progress);
+    const tangent = course.getTangentAt(placement.progress).normalize();
+    const outward = new THREE.Vector3(tangent.z, 0, -tangent.x);
+    const position = center.addScaledVector(outward, placement.offset);
+
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.7 * placement.scale, 2.4 * placement.scale, 3.2, 7),
+      rockMaterial,
+    );
+    base.position.set(position.x, 1.5, position.z);
+    base.castShadow = true;
+    base.receiveShadow = true;
+    group.add(base);
+
+    const cap = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1 * placement.scale, 1.7 * placement.scale, 0.55, 7),
+      capMaterial,
+    );
+    cap.position.set(position.x, 3.35, position.z);
+    cap.castShadow = true;
+    cap.receiveShadow = true;
+    group.add(cap);
+  }
 }
 
 function addPineTrees(
@@ -561,6 +649,7 @@ function addRoad(
   group: THREE.Group,
   curve: THREE.Curve<THREE.Vector3>,
   materials: THREE.MeshStandardMaterial[],
+  trackId: TrackId,
 ): void {
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -597,7 +686,7 @@ function addRoad(
       endRight.x, 0.005, endRight.z,
     );
     uvs.push(startT * 24, 0, startT * 24, 1, endT * 24, 0, endT * 24, 1);
-    indicesBySurface.get(getFullWidthSurface((startT + endT) / 2))?.push(
+    indicesBySurface.get(getFullWidthSurface((startT + endT) / 2, trackId))?.push(
       baseVertex,
       baseVertex + 1,
       baseVertex + 2,
@@ -720,7 +809,13 @@ function addSurfacePatches(
   }
 }
 
-function getFullWidthSurface(progress: number): TrackSurface {
+function getFullWidthSurface(progress: number, trackId: TrackId): TrackSurface {
+  if (trackId === "sunset-canyon") {
+    if (progress >= 0.12 && progress < 0.18) return "gravel";
+    if (progress >= 0.4 && progress < 0.46) return "water";
+    if (progress >= 0.68 && progress < 0.74) return "grass";
+    return "asphalt";
+  }
   return (
     FULL_WIDTH_SURFACE_SECTIONS.find(
       (section) => progress >= section.start && progress < section.end,
@@ -731,6 +826,7 @@ function getFullWidthSurface(progress: number): TrackSurface {
 function getRoadSurface(
   position: THREE.Vector3,
   samples: TrackSample[],
+  trackId: TrackId,
 ): TrackSurface {
   const nearest = findNearestTrackPoint(position, samples);
   const progress = nearest.index / SAMPLE_COUNT;
@@ -743,7 +839,7 @@ function getRoadSurface(
   );
   if (patch) return patch.surface;
   if (Math.abs(nearest.lateralOffset) > TRACK_HALF_WIDTH) return "grass";
-  return getFullWidthSurface(progress);
+  return getFullWidthSurface(progress, trackId);
 }
 
 function addCurbs(
