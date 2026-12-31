@@ -266,6 +266,9 @@ export function createGame(
     lastCountdownValue = COUNTDOWN_SECONDS + 1;
     kart.root.position.copy(track.startPosition);
     kart.root.rotation.y = track.startHeading;
+    for (const pivot of kart.frontWheelPivots) pivot.rotation.y = 0;
+    kart.steeringWheel.rotation.z = 0;
+    kart.driver.rotation.y = 0;
     drivingModel.stop();
     for (const wheel of kart.wheels) wheel.rotation.x = 0;
     camera.position
@@ -510,6 +513,27 @@ export function createGame(
     );
     if (driving.isDrifting && !wasDrifting) raceAudio?.playDrift();
     if (driving.boostActive && !wasBoosting) raceAudio?.playBoost();
+    const steeringAmount = THREE.MathUtils.clamp(driving.steering, -1, 1);
+    for (const pivot of kart.frontWheelPivots) {
+      pivot.rotation.y = THREE.MathUtils.damp(
+        pivot.rotation.y,
+        -steeringAmount * 0.45,
+        14,
+        deltaTime,
+      );
+    }
+    kart.steeringWheel.rotation.z = THREE.MathUtils.damp(
+      kart.steeringWheel.rotation.z,
+      -steeringAmount * 0.65,
+      12,
+      deltaTime,
+    );
+    kart.driver.rotation.y = THREE.MathUtils.damp(
+      kart.driver.rotation.y,
+      -steeringAmount * 0.1,
+      8,
+      deltaTime,
+    );
     wasDrifting = driving.isDrifting;
     wasBoosting = driving.boostActive;
     raceAudio?.updateEngine(

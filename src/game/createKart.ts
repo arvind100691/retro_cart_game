@@ -3,6 +3,9 @@ import * as THREE from "three";
 export interface Kart {
   root: THREE.Group;
   wheels: THREE.Mesh[];
+  frontWheelPivots: THREE.Group[];
+  steeringWheel: THREE.Group;
+  driver: THREE.Group;
 }
 
 export interface KartAppearance {
@@ -13,6 +16,7 @@ export interface KartAppearance {
 export function createKart(appearance: KartAppearance = {}): Kart {
   const root = new THREE.Group();
   const wheels: THREE.Mesh[] = [];
+  const frontWheelPivots: THREE.Group[] = [];
 
   const bodyMaterial = new THREE.MeshStandardMaterial({
     color: appearance.bodyColor ?? "#e96543",
@@ -64,14 +68,49 @@ export function createKart(appearance: KartAppearance = {}): Kart {
   addBox(root, [0.24, 0.1, 0.08], [-0.5, 0.57, 1.1], tailLightMaterial);
   addBox(root, [0.24, 0.1, 0.08], [0.5, 0.57, 1.1], tailLightMaterial);
 
+  const driver = new THREE.Group();
+  root.add(driver);
+  addBox(driver, [0.56, 0.42, 0.34], [0, 0.98, 0.25], bodyMaterial);
+
   const driverHelmet = new THREE.Mesh(
     new THREE.IcosahedronGeometry(0.3, 1),
     accentMaterial,
   );
   driverHelmet.position.set(0, 1.28, 0.25);
   driverHelmet.castShadow = true;
-  root.add(driverHelmet);
-  addBox(root, [0.38, 0.13, 0.08], [0, 1.23, -0.02], darkMaterial);
+  driver.add(driverHelmet);
+  addBox(driver, [0.38, 0.13, 0.08], [0, 1.23, -0.02], darkMaterial);
+
+  const steeringWheel = new THREE.Group();
+  steeringWheel.position.set(0, 1.12, -0.06);
+  root.add(steeringWheel);
+  const steeringWheelMesh = new THREE.Mesh(
+    new THREE.TorusGeometry(0.19, 0.03, 8, 16),
+    darkMaterial,
+  );
+  steeringWheel.add(steeringWheelMesh);
+  addBox(steeringWheel, [0.045, 0.26, 0.045], [0, -0.045, 0], chromeMaterial);
+  addBox(steeringWheel, [0.19, 0.035, 0.04], [0, 0.015, 0], chromeMaterial);
+  const steeringHub = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 8, 6),
+    accentMaterial,
+  );
+  steeringWheel.add(steeringHub);
+  for (const side of [-1, 1]) {
+    addCylinderBetween(
+      steeringWheel,
+      new THREE.Vector3(side * 0.24, -0.14, 0.19),
+      new THREE.Vector3(side * 0.13, -0.01, 0),
+      0.055,
+      accentMaterial,
+    );
+    const hand = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 8, 6),
+      accentMaterial,
+    );
+    hand.position.set(side * 0.13, -0.01, 0);
+    steeringWheel.add(hand);
+  }
 
   const wheelGeometry = new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10);
   const wheelMaterial = new THREE.MeshStandardMaterial({
@@ -81,11 +120,15 @@ export function createKart(appearance: KartAppearance = {}): Kart {
 
   for (const x of [-0.78, 0.78]) {
     for (const z of [-0.69, 0.69]) {
+      const wheelMount = new THREE.Group();
+      wheelMount.position.set(x, 0.34, z);
+      root.add(wheelMount);
+      if (z < 0) frontWheelPivots.push(wheelMount);
+
       const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
       wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(x, 0.34, z);
       wheel.castShadow = true;
-      root.add(wheel);
+      wheelMount.add(wheel);
       wheels.push(wheel);
 
       const hub = new THREE.Mesh(
@@ -93,9 +136,8 @@ export function createKart(appearance: KartAppearance = {}): Kart {
         chromeMaterial,
       );
       hub.rotation.z = Math.PI / 2;
-      hub.position.copy(wheel.position);
       hub.castShadow = true;
-      root.add(hub);
+      wheelMount.add(hub);
     }
   }
 
@@ -106,7 +148,27 @@ export function createKart(appearance: KartAppearance = {}): Kart {
     }
   });
 
-  return { root, wheels };
+  return { root, wheels, frontWheelPivots, steeringWheel, driver };
+}
+
+function addCylinderBetween(
+  parent: THREE.Group,
+  start: THREE.Vector3,
+  end: THREE.Vector3,
+  radius: number,
+  material: THREE.Material,
+): void {
+  const direction = end.clone().sub(start);
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius * 0.8, radius, direction.length(), 8),
+    material,
+  );
+  mesh.position.copy(start).add(end).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    direction.normalize(),
+  );
+  parent.add(mesh);
 }
 
 function addBox(

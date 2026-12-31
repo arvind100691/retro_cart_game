@@ -20,6 +20,7 @@ export interface DrivingFrame {
   isDrifting: boolean;
   boostActive: boolean;
   headingDelta: number;
+  steering: number;
 }
 
 export interface DrivingModel {
@@ -202,6 +203,7 @@ export function createDrivingModel(): DrivingModel {
         isDrifting: drifting,
         boostActive: boostRemaining > 0 || boostActivated,
         headingDelta,
+        steering,
       };
     },
   };

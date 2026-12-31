@@ -71,6 +71,8 @@ Two complete tracks are available from the track selector above the race:
 - **Sunset Canyon** — an asymmetric desert course with mesa formations and warm canyon lighting.
 
 The karts now have original driver, wheel, bumper, light, and spoiler details.
+The player's front wheels turn with steering input, and the visible steering
+wheel and driver lean animate with the same input.
 Synthesized engine, drift, boost, countdown, and finish sounds are enabled after
 the first user input; sound requires a browser that supports Web Audio.
 Touchscreen layouts place steering on the left and acceleration, braking, and
