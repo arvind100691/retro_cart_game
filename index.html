@@ -25,8 +25,26 @@
         <div id="game-root">
           <div class="speedometer" aria-label="Current speed">
             <span class="speedometer-label">Speed</span>
+            <svg class="speedometer-dial" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="dial-arc" d="M18 78A42 42 0 1 1 82 78"></path>
+              <g class="dial-ticks">
+                <line x1="19" y1="78" x2="24" y2="75"></line>
+                <line x1="10" y1="58" x2="17" y2="57"></line>
+                <line x1="14" y1="36" x2="20" y2="39"></line>
+                <line x1="30" y1="19" x2="33" y2="25"></line>
+                <line x1="50" y1="12" x2="50" y2="19"></line>
+                <line x1="70" y1="19" x2="67" y2="25"></line>
+                <line x1="86" y1="36" x2="80" y2="39"></line>
+                <line x1="90" y1="58" x2="83" y2="57"></line>
+                <line x1="81" y1="78" x2="76" y2="75"></line>
+              </g>
+              <g class="dial-needle" data-speed-needle transform="rotate(-120 50 56)">
+                <line x1="50" y1="56" x2="50" y2="22"></line>
+                <circle cx="50" cy="56" r="5"></circle>
+              </g>
+              <text x="50" y="90" text-anchor="middle">km/h</text>
+            </svg>
             <strong data-speed-value aria-live="off">00</strong>
-            <span class="speedometer-unit">km/h</span>
             <span class="surface-indicator" data-road-surface>ASPHALT</span>
           </div>
           <div class="race-panel" aria-label="Race time and position">
@@ -91,6 +109,23 @@
               aria-valuenow="0"
             >
               <span class="drift-meter-fill"></span>
+            </div>
+          </div>
+          <div class="race-menu">
+            <button
+              class="race-menu-button"
+              data-race-menu-button
+              type="button"
+              aria-expanded="false"
+              aria-controls="race-menu-panel"
+            >☰ <span>Menu</span></button>
+            <div class="race-menu-panel" id="race-menu-panel" data-race-menu-panel hidden>
+              <button type="button" data-menu-restart>Restart race</button>
+              <button type="button" data-menu-select-track aria-expanded="false">Select track</button>
+              <div class="race-menu-tracks" data-menu-tracks hidden>
+                <button type="button" data-menu-track-id="lakeside">Lakeside Loop</button>
+                <button type="button" data-menu-track-id="sunset-canyon">Sunset Canyon</button>
+              </div>
             </div>
           </div>
           <p class="control-guide">
@@ -169,6 +204,7 @@
             hidden
           >
             <p class="results-eyebrow">Race complete</p>
+            <strong class="results-place" data-result-place>1ST PLACE</strong>
             <h2 id="results-title">Nice driving!</h2>
             <div class="results-summary">
               <span>

@@ -25,6 +25,8 @@ const bestLapDisplay =
   document.querySelector<HTMLElement>("[data-best-lap]");
 const lapTimesDisplay =
   document.querySelector<HTMLOListElement>("[data-lap-times]");
+const resultPlaceDisplay =
+  document.querySelector<HTMLElement>("[data-result-place]");
 const restartButton =
   document.querySelector<HTMLButtonElement>("[data-restart-race]");
 const minimapTrack = document.querySelector<SVGPathElement>(
@@ -40,6 +42,16 @@ const minimapPlayer = document.querySelector<SVGCircleElement>(
   "[data-minimap-player]",
 );
 const trackSelector = document.querySelector<HTMLElement>("[data-track-selector]");
+const raceMenuButton =
+  document.querySelector<HTMLButtonElement>("[data-race-menu-button]");
+const raceMenuPanel =
+  document.querySelector<HTMLElement>("[data-race-menu-panel]");
+const menuRestart =
+  document.querySelector<HTMLButtonElement>("[data-menu-restart]");
+const menuSelectTrack =
+  document.querySelector<HTMLButtonElement>("[data-menu-select-track]");
+const menuTracks =
+  document.querySelector<HTMLElement>("[data-menu-tracks]");
 
 if (!gameRoot) {
   throw new Error('Game root element "#game-root" was not found.');
@@ -71,6 +83,12 @@ if (
 if (!trackSelector) {
   throw new Error("The track selector element was not found.");
 }
+if (!resultPlaceDisplay) {
+  throw new Error("The result place element was not found.");
+}
+if (!raceMenuButton || !raceMenuPanel || !menuRestart || !menuSelectTrack || !menuTracks) {
+  throw new Error("The race menu elements were not found.");
+}
 if (
   !minimapTrack ||
   !minimapStartFinish ||
@@ -96,11 +114,17 @@ const game = createGame(
   bestLapDisplay,
   lapTimesDisplay,
   restartButton,
+  resultPlaceDisplay,
   minimapTrack,
   minimapStartFinish,
   minimapOpponents,
   minimapPlayer,
   trackSelector,
+  raceMenuButton,
+  raceMenuPanel,
+  menuRestart,
+  menuSelectTrack,
+  menuTracks,
 );
 
 if (import.meta.hot) {

@@ -73,3 +73,7 @@ Synthesized engine, drift, boost, countdown, and finish sounds are enabled after
 the first user input; sound requires a browser that supports Web Audio.
 Touchscreen layouts include hold-to-use steering, acceleration, braking, and
 drift controls. Keyboard players can use WASD or the arrow keys and Space.
+
+The bottom-right race menu provides quick restart and track selection. The
+speedometer uses an analog needle, and the finish overlay shows the player's
+final ordinal place alongside the race and lap times.

@@ -41,13 +41,19 @@ export function createGame(
   resultsOverlay: HTMLElement,
   resultTimeDisplay: HTMLElement,
   bestLapDisplay: HTMLElement,
-  lapTimesDisplay: HTMLElement,
+  lapTimesDisplay: HTMLOListElement,
   restartButton: HTMLButtonElement,
+  resultPlaceDisplay: HTMLElement,
   minimapTrack: SVGPathElement,
   minimapStartFinish: SVGGElement,
   minimapOpponents: SVGGElement,
   minimapPlayer: SVGCircleElement,
   trackSelector: HTMLElement,
+  raceMenuButton: HTMLButtonElement,
+  raceMenuPanel: HTMLElement,
+  menuRestart: HTMLButtonElement,
+  menuSelectTrack: HTMLButtonElement,
+  menuTracks: HTMLElement,
 ): GameInstance {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#b7e6ec");
@@ -105,6 +111,13 @@ export function createGame(
   camera.position.copy(kart.root.position).add(initialCameraOffset);
   camera.lookAt(kart.root.position.x, 0.3, kart.root.position.z);
   const meterFill = driftMeter.querySelector<HTMLElement>(".drift-meter-fill");
+  const speedometer = speedDisplay.closest<HTMLElement>(".speedometer");
+  const speedNeedle = container.querySelector<SVGGElement>("[data-speed-needle]");
+  const setAnalogSpeed = (speedKmh: number) => {
+    const angle = -120 + THREE.MathUtils.clamp(speedKmh / 160, 0, 1) * 240;
+    speedNeedle?.setAttribute("transform", `rotate(${angle.toFixed(1)} 50 56)`);
+    speedometer?.style.setProperty("--speed-angle", `${angle.toFixed(1)}deg`);
+  };
   if (!meterFill) {
     throw new Error("The drift meter fill element was not found.");
   }
@@ -253,6 +266,8 @@ export function createGame(
       );
     camera.lookAt(kart.root.position.x, 0.3, kart.root.position.z);
     speedDisplay.textContent = "00";
+    setAnalogSpeed(0);
+    resultPlaceDisplay.textContent = "1ST PLACE";
     roadSurfaceDisplay.textContent = "ASPHALT";
     driftMeter.setAttribute("aria-valuenow", "0");
     meterFill.style.transform = "scaleX(0)";
@@ -317,17 +332,70 @@ export function createGame(
     return { button, handler };
   });
 
-  const finishRace = () => {
+  const closeRaceMenu = () => {
+    raceMenuPanel.hidden = true;
+    raceMenuButton.setAttribute("aria-expanded", "false");
+    menuTracks.hidden = true;
+    menuSelectTrack.setAttribute("aria-expanded", "false");
+  };
+  const onRaceMenuButtonClick = () => {
+    const opening = raceMenuPanel.hidden;
+    raceMenuPanel.hidden = !opening;
+    raceMenuButton.setAttribute("aria-expanded", String(opening));
+    if (!opening) {
+      menuTracks.hidden = true;
+      menuSelectTrack.setAttribute("aria-expanded", "false");
+    }
+  };
+  const onMenuRestartClick = () => {
+    closeRaceMenu();
+    restartRace();
+  };
+  const onMenuSelectTrackClick = () => {
+    const opening = menuTracks.hidden;
+    menuTracks.hidden = !opening;
+    menuSelectTrack.setAttribute("aria-expanded", String(opening));
+  };
+  const menuTrackButtons = Array.from(
+    menuTracks.querySelectorAll<HTMLButtonElement>("[data-menu-track-id]"),
+  );
+  const menuTrackHandlers = menuTrackButtons.map((button) => {
+    const handler = () => {
+      const trackId = button.dataset.menuTrackId;
+      if (trackId === "lakeside" || trackId === "sunset-canyon") {
+        selectTrack(trackId);
+      }
+      closeRaceMenu();
+    };
+    button.addEventListener("click", handler);
+    return { button, handler };
+  });
+  raceMenuButton.addEventListener("click", onRaceMenuButtonClick);
+  menuRestart.addEventListener("click", onMenuRestartClick);
+  menuSelectTrack.addEventListener("click", onMenuSelectTrackClick);
+
+  const getPlayerPlace = () => {
+    const playerRaceDistance =
+      (progress.completedLaps + track.getCourseProgress(kart.root.position)) *
+      track.courseLength;
+    return 1 + opponents.racers.filter((opponent) =>
+      opponent.distance > playerRaceDistance
+    ).length;
+  };
+
+  const finishRace = (place: number) => {
     raceState = "finished";
     raceAudio?.playFinish();
     drivingModel.stop();
     speedDisplay.textContent = "00";
+    setAnalogSpeed(0);
     driftMeter.setAttribute("aria-valuenow", "0");
     meterFill.style.transform = "scaleX(0)";
     driftStatus.textContent = "FINISHED";
     driftStatus.dataset.state = "ready";
     countdownDisplay.hidden = true;
-    gameStatusDisplay.textContent = "Race complete!";
+    gameStatusDisplay.textContent = `Race complete — ${place}${getOrdinalSuffix(place)} place!`;
+    resultPlaceDisplay.textContent = `${place}${getOrdinalSuffix(place)} PLACE`;
     resultTimeDisplay.textContent = formatRaceTime(raceElapsedSeconds);
     bestLapDisplay.textContent = formatRaceTime(bestLapSeconds);
     lapTimesDisplay.replaceChildren(
@@ -448,7 +516,7 @@ export function createGame(
         lapTimes.push(lapTime);
         bestLapSeconds = Math.min(bestLapSeconds, lapTime);
         lapStartedAt = raceElapsedSeconds;
-        if (progress.completedLaps >= RACE_LAPS) finishRace();
+        if (progress.completedLaps >= RACE_LAPS) finishRace(getPlayerPlace());
       }
     }
 
@@ -481,14 +549,15 @@ export function createGame(
 
     if (raceState === "finished") {
       speedDisplay.textContent = "00";
+      setAnalogSpeed(0);
       driftMeter.setAttribute("aria-valuenow", "0");
       meterFill.style.transform = "scaleX(0)";
       driftStatus.textContent = "FINISHED";
       driftStatus.dataset.state = "ready";
     } else {
-      speedDisplay.textContent = Math.round(driving.speed * 3.6)
-        .toString()
-        .padStart(2, "0");
+      const speedKmh = Math.round(driving.speed * 3.6);
+      speedDisplay.textContent = speedKmh.toString().padStart(2, "0");
+      setAnalogSpeed(speedKmh);
       driftMeter.setAttribute(
         "aria-valuenow",
         Math.round(driving.driftCharge * 100).toString(),
@@ -553,6 +622,12 @@ export function createGame(
       for (const { button, handler } of trackButtonHandlers) {
         button.removeEventListener("click", handler);
       }
+      for (const { button, handler } of menuTrackHandlers) {
+        button.removeEventListener("click", handler);
+      }
+      raceMenuButton.removeEventListener("click", onRaceMenuButtonClick);
+      menuRestart.removeEventListener("click", onMenuRestartClick);
+      menuSelectTrack.removeEventListener("click", onMenuSelectTrackClick);
       for (const button of touchControlButtons) {
         for (const eventName of touchPointerEvents) {
           button.removeEventListener(

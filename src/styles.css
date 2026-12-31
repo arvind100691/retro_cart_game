@@ -132,14 +132,15 @@ h1 {
   top: 18px;
   left: 18px;
   display: grid;
-  min-width: 100px;
-  padding: 10px 14px;
-  border: 1px solid rgb(255 255 255 / 55%);
-  border-radius: 12px;
-  background: rgb(35 52 43 / 78%);
-  color: #fffdf1;
-  line-height: 1;
-  pointer-events: none;
+ width: 118px;
+ height: 118px;
+ place-items: center;
+ border: 1px solid rgb(255 255 255 / 55%);
+ border-radius: 50%;
+ background: radial-gradient(circle at 50% 58%, rgb(35 52 43 / 92%) 0 50%, rgb(35 52 43 / 78%) 51% 100%);
+ color: #fffdf1;
+ line-height: 1;
+ pointer-events: none;
 }
 
 .speedometer-label,
@@ -164,10 +165,71 @@ h1 {
 }
 
 .speedometer strong {
-  margin-block: 5px 3px;
-  font-size: 2rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.06em;
+ position: absolute;
+ z-index: 3;
+ bottom: 18px;
+ margin: 0;
+ font-size: 1.35rem;
+ font-variant-numeric: tabular-nums;
+ letter-spacing: -0.04em;
+}
+
+.speedometer-label {
+ position: absolute;
+ z-index: 3;
+ top: 9px;
+ font-size: 0.55rem;
+}
+
+.speedometer-dial {
+ position: absolute;
+ inset: 7px;
+ width: calc(100% - 14px);
+ height: calc(100% - 14px);
+ overflow: visible;
+}
+
+.dial-arc {
+ fill: none;
+ stroke: rgb(255 253 241 / 30%);
+ stroke-width: 3;
+ stroke-linecap: round;
+}
+
+.dial-ticks line {
+ stroke: rgb(255 253 241 / 72%);
+ stroke-width: 1.6;
+ stroke-linecap: round;
+}
+
+.dial-needle line {
+ stroke: #f6c64a;
+ stroke-width: 3;
+ stroke-linecap: round;
+}
+
+.dial-needle circle {
+ fill: #fffdf1;
+ stroke: #23342b;
+ stroke-width: 2;
+}
+
+.speedometer-dial text {
+ fill: #d7e5d7;
+ font-size: 7px;
+ font-weight: 800;
+ letter-spacing: 0.08em;
+}
+
+.speedometer .surface-indicator {
+ position: absolute;
+ z-index: 4;
+ bottom: 6px;
+ left: 50%;
+ margin: 0;
+ padding: 2px 5px;
+ transform: translateX(-50%) translateY(10px);
+ font-size: 0.48rem;
 }
 
 .race-panel {
@@ -369,6 +431,18 @@ h1 {
   text-transform: uppercase;
 }
 
+.results-place {
+  justify-self: center;
+  width: fit-content;
+  padding: 6px 12px;
+  border: 1px solid rgb(246 198 74 / 70%);
+  border-radius: 999px;
+  background: rgb(246 198 74 / 12%);
+  color: #f6c64a;
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+}
+
 .results-overlay h2 {
   margin: 0;
   font-size: 2rem;
@@ -511,11 +585,78 @@ h1 {
   transition: transform 80ms linear;
 }
 
+.race-menu {
+  position: absolute;
+  z-index: 6;
+  right: 16px;
+  bottom: 14px;
+}
+
+.race-menu-button,
+.race-menu-panel button {
+  border: 1px solid rgb(255 255 255 / 45%);
+  color: #fffdf1;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+
+.race-menu-button {
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  background: rgb(35 52 43 / 88%);
+  box-shadow: 0 4px 14px rgb(22 34 27 / 24%);
+}
+
+.race-menu-button[aria-expanded="true"] {
+  background: #f6c64a;
+  color: #23342b;
+}
+
+.race-menu-panel {
+  position: absolute;
+  right: 0;
+  bottom: 52px;
+  display: grid;
+  width: 180px;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 12px;
+  background: rgb(35 52 43 / 94%);
+  box-shadow: 0 12px 32px rgb(22 34 27 / 32%);
+}
+
+.race-menu-panel[hidden],
+.race-menu-tracks[hidden] {
+  display: none;
+}
+
+.race-menu-panel button {
+  min-height: 38px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 10%);
+}
+
+.race-menu-panel button:hover,
+.race-menu-panel button:focus-visible {
+  background: #f6c64a;
+  color: #23342b;
+  outline: none;
+}
+
+.race-menu-tracks {
+  display: grid;
+  gap: 5px;
+  padding-top: 2px;
+}
+
 .control-guide {
   position: absolute;
   z-index: 1;
   right: 16px;
-  bottom: 14px;
+  bottom: 68px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -678,6 +819,20 @@ kbd {
 
   .control-guide {
     display: none;
+  }
+
+  .race-menu {
+    right: 10px;
+    bottom: 118px;
+  }
+
+  .race-menu-button {
+    min-height: 38px;
+    padding: 7px 10px;
+  }
+
+  .race-menu-panel {
+    bottom: 46px;
   }
 
   .touch-controls {
