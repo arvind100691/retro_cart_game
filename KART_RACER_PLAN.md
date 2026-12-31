@@ -85,8 +85,10 @@ Build a single-player, 3D arcade racer with one original kart and one original t
 - Add a selectable second course with its own shape, colors, scenery, and surface zones.
 - Added **Sunset Canyon**, alongside **Lakeside Loop**, with canyon mesas, desert
   ground, orange lighting, a separate minimap path, and track-reset behavior.
-- Track selection is available before or between races; a race in progress is
-  preserved until it finishes.
+- Track selection is available before or between races, and from the paused
+  race menu; choosing a track starts a fresh countdown on that course.
+- Opening the race menu pauses countdowns and active races, and closing it
+  resumes the prior state.
 
 ## First playable milestone
 

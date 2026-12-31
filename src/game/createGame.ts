@@ -25,7 +25,8 @@ const COUNTDOWN_SECONDS = 3;
 const GO_MESSAGE_SECONDS = 0.8;
 const RACE_LAPS = 3;
 
-type RaceState = "countdown" | "racing" | "finished";
+type ActiveRaceState = "countdown" | "racing";
+type RaceState = ActiveRaceState | "paused" | "finished";
 
 export function createGame(
   container: HTMLElement,
@@ -141,6 +142,7 @@ export function createGame(
   let wasBoosting = false;
   let lastCountdownValue = COUNTDOWN_SECONDS + 1;
   const onTouchPointerDown = (event: PointerEvent) => {
+    if (raceState === "paused") return;
     const button = event.currentTarget;
     if (!(button instanceof HTMLButtonElement)) return;
     const control = button.dataset.gameControl;
@@ -194,7 +196,7 @@ export function createGame(
     });
     if (CONTROL_KEYS.has(event.code)) {
       event.preventDefault();
-      pressedKeys.add(event.code);
+      if (raceState !== "paused") pressedKeys.add(event.code);
     }
   };
   const onKeyUp = (event: KeyboardEvent) => pressedKeys.delete(event.code);
@@ -225,6 +227,7 @@ export function createGame(
 
   let previousFrameTime = 0;
   let raceState: RaceState = "countdown";
+  let pausedRaceState: ActiveRaceState = "countdown";
   let countdownRemaining = COUNTDOWN_SECONDS;
   let goMessageRemaining = 0;
   let raceElapsedSeconds = 0;
@@ -315,6 +318,7 @@ export function createGame(
       button.setAttribute("aria-pressed", String(button.dataset.trackId === trackId));
     }
     restartRace();
+    closeRaceMenu();
   };
 
   const trackButtons = Array.from(
@@ -337,14 +341,24 @@ export function createGame(
     raceMenuButton.setAttribute("aria-expanded", "false");
     menuTracks.hidden = true;
     menuSelectTrack.setAttribute("aria-expanded", "false");
+    if (raceState === "paused") {
+      raceState = pausedRaceState;
+    }
   };
   const onRaceMenuButtonClick = () => {
     const opening = raceMenuPanel.hidden;
     raceMenuPanel.hidden = !opening;
     raceMenuButton.setAttribute("aria-expanded", String(opening));
-    if (!opening) {
-      menuTracks.hidden = true;
-      menuSelectTrack.setAttribute("aria-expanded", "false");
+    if (opening) {
+      if (raceState === "countdown" || raceState === "racing") {
+        pausedRaceState = raceState;
+        raceState = "paused";
+        pressedKeys.clear();
+        releaseAllTouchPointers();
+        raceAudio?.updateEngine(0, false, false);
+      }
+    } else {
+      closeRaceMenu();
     }
   };
   const onMenuRestartClick = () => {
@@ -426,6 +440,12 @@ export function createGame(
         ? 0
         : Math.min((time - previousFrameTime) / 1000, 0.05);
     previousFrameTime = time;
+
+    if (raceState === "paused") {
+      raceAudio?.updateEngine(0, false, false);
+      renderer.render(scene, camera);
+      return;
+    }
 
     if (raceState === "countdown") {
       countdownRemaining = Math.max(0, countdownRemaining - deltaTime);

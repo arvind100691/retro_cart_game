@@ -74,6 +74,8 @@ the first user input; sound requires a browser that supports Web Audio.
 Touchscreen layouts include hold-to-use steering, acceleration, braking, and
 drift controls. Keyboard players can use WASD or the arrow keys and Space.
 
-The bottom-right race menu provides quick restart and track selection. The
-speedometer uses an analog needle, and the finish overlay shows the player's
-final ordinal place alongside the race and lap times.
+Opening the bottom-right race menu pauses the countdown or race; closing it
+resumes where it left off. The menu provides quick restart and track selection,
+which starts a fresh countdown on the selected course. The speedometer uses an
+analog needle, and the finish overlay shows the player's final ordinal place
+alongside the race and lap times.
