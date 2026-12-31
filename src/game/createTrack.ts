@@ -210,18 +210,16 @@ function mapPosition(position: THREE.Vector3): THREE.Vector2 {
 function createCourseCurve(trackId: TrackId): THREE.CatmullRomCurve3 {
   const controlPoints =
     trackId === "sunset-canyon"
-      ? [
-          new THREE.Vector3(-14, 0, -8),
-          new THREE.Vector3(-12, 0, -14),
-          new THREE.Vector3(-2, 0, -15),
-          new THREE.Vector3(8, 0, -11),
-          new THREE.Vector3(14, 0, -3),
-          new THREE.Vector3(11, 0, 8),
-          new THREE.Vector3(3, 0, 13),
-          new THREE.Vector3(-7, 0, 11),
-          new THREE.Vector3(-14, 0, 4),
-          new THREE.Vector3(-10, 0, -3),
-        ]
+      ? Array.from({ length: 24 }, (_, index) => {
+          const angle = (index / 24) * Math.PI * 2;
+          const cosine = Math.cos(angle);
+          const sine = Math.sin(angle);
+          return new THREE.Vector3(
+            cosine * 13.8 + cosine * cosine * 1.1,
+            0,
+            sine * 12.2 - sine * cosine * 1.4,
+          );
+        })
       : Array.from({ length: 12 }, (_, index) => {
           const angle = (index / 12) * Math.PI * 2;
           return new THREE.Vector3(
@@ -269,6 +267,37 @@ function addGround(group: THREE.Group, trackId: TrackId): void {
 
 function addPond(group: THREE.Group, trackId: TrackId): void {
   const canyon = trackId === "sunset-canyon";
+
+  if (canyon) {
+    const basin = new THREE.Mesh(
+      new THREE.CircleGeometry(6.45, 64),
+      new THREE.MeshStandardMaterial({
+        color: "#c89461",
+        map: createSurfaceTexture("#c39a62", "#a97c4a", "#d8b978", "gravel"),
+        roughness: 1,
+        side: THREE.DoubleSide,
+      }),
+    );
+    basin.rotation.x = -Math.PI / 2;
+    basin.position.set(0, -0.045, 0);
+    basin.receiveShadow = true;
+    group.add(basin);
+
+    const basinRim = new THREE.Mesh(
+      new THREE.TorusGeometry(6.2, 0.28, 6, 64),
+      new THREE.MeshStandardMaterial({
+        color: "#a96d43",
+        roughness: 1,
+        flatShading: true,
+      }),
+    );
+    basinRim.rotation.x = Math.PI / 2;
+    basinRim.position.set(0, -0.015, 0);
+    basinRim.receiveShadow = true;
+    group.add(basinRim);
+    return;
+  }
+
   const shore = new THREE.Mesh(
     new THREE.CircleGeometry(6.45, 64),
     new THREE.MeshStandardMaterial({
