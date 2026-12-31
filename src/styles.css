@@ -672,11 +672,12 @@ h1 {
 .touch-controls {
   position: absolute;
   z-index: 2;
+  left: 12px;
   right: 12px;
   bottom: 12px;
   display: none;
   align-items: end;
-  gap: 8px;
+  justify-content: space-between;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -821,18 +822,9 @@ kbd {
     display: none;
   }
 
-  .race-menu {
-    right: 10px;
-    bottom: 118px;
-  }
-
   .race-menu-button {
     min-height: 38px;
     padding: 7px 10px;
-  }
-
-  .race-menu-panel {
-    bottom: 46px;
   }
 
   .touch-controls {
@@ -917,8 +909,8 @@ kbd {
 
 @media (max-width: 380px) {
   .touch-controls {
+    left: 10px;
     right: 10px;
-    gap: 3px;
   }
 
   .touch-steering {
@@ -947,6 +939,19 @@ kbd {
   .touch-accelerate {
     font-size: 0.53rem;
     letter-spacing: 0;
+  }
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .race-menu {
+    top: 100px;
+    right: 10px;
+    bottom: auto;
+  }
+
+  .race-menu-panel {
+    top: 46px;
+    bottom: auto;
   }
 }
 

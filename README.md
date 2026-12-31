@@ -71,11 +71,12 @@ Two complete tracks are available from the track selector above the race:
 The karts now have original driver, wheel, bumper, light, and spoiler details.
 Synthesized engine, drift, boost, countdown, and finish sounds are enabled after
 the first user input; sound requires a browser that supports Web Audio.
-Touchscreen layouts include hold-to-use steering, acceleration, braking, and
-drift controls. Keyboard players can use WASD or the arrow keys and Space.
+Touchscreen layouts place steering on the left and acceleration, braking, and
+drift controls on the right. The race menu moves to the upper-right on mobile
+and tablet layouts. Keyboard players can use WASD or the arrow keys and Space.
 
-Opening the bottom-right race menu pauses the countdown or race; closing it
-resumes where it left off. The menu provides quick restart and track selection,
-which starts a fresh countdown on the selected course. The speedometer uses an
-analog needle, and the finish overlay shows the player's final ordinal place
-alongside the race and lap times.
+Opening the race menu pauses the countdown or race; closing it resumes where it
+left off. The menu provides quick restart and track selection, which starts a
+fresh countdown on the selected course. The speedometer uses an analog needle,
+and the finish overlay shows the player's final ordinal place alongside the
+race and lap times.
